@@ -8,6 +8,14 @@
 
 return [
     'gallery' => 'My Gallery',
+    'console.published' => 'Published the v2 migrations.',
+    'console.run_migrations' => 'Run the migrations now?',
+    'console.turn_on' => 'Turn on public gallery pages?',
+    'console.stay_off' => 'Public pages stay off. Set MY_GALLERY_PATH in .env later to turn them on.',
+    'console.ask_path' => 'Which URL path should the gallery use?',
+    'console.invalid_path' => "The path ':path' is not valid. Use letters, numbers, dashes and underscores, separated by slashes.",
+    'console.path_taken' => "The path ':path' is already used by another route. Choose another.",
+    'console.enabled' => 'Public gallery pages will be served at /:path.',
     'status.draft' => 'Draft',
     'status.published' => 'Published',
     'group' => 'Content',

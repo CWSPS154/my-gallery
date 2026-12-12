@@ -32,7 +32,7 @@ trait HasUniqueSlug
 
         static::created(function (self $model): void {
             if (blank($model->slug)) {
-                $model->forceFill(['slug' => $model->slugFallbackPrefix().'-'.$model->getKey()])->saveQuietly();
+                $model->forceFill(['slug' => $model->uniqueSlug($model->slugFallbackPrefix().'-'.$model->getKey())])->saveQuietly();
             }
         });
     }

@@ -24,9 +24,9 @@ class UpgradeCommand extends Command
     {
         if (! $this->option('skip-migrations')) {
             $this->callSilently('vendor:publish', ['--tag' => 'my-gallery-migrations']);
-            $this->info('Published the v2 migrations.');
+            $this->info(__('my-gallery::gallery.console.published'));
 
-            if ($this->confirm('Run the migrations now?', true)) {
+            if ($this->confirm(__('my-gallery::gallery.console.run_migrations'), true)) {
                 $this->call('migrate');
             }
         }
@@ -41,23 +41,26 @@ class UpgradeCommand extends Command
      */
     public static function askForPublicPath(Command $command): void
     {
-        if (! $command->confirm('Turn on public gallery pages?', false)) {
-            $command->line('Public pages stay off. Set MY_GALLERY_PATH in .env later to turn them on.');
+        if (! $command->confirm(__('my-gallery::gallery.console.turn_on'), false)) {
+            $command->line(__('my-gallery::gallery.console.stay_off'));
 
             return;
         }
 
         do {
-            $path = trim((string) $command->ask('Which URL path should the gallery use?', 'gallery'), '/ ');
+            $path = trim((string) $command->ask(__('my-gallery::gallery.console.ask_path'), 'gallery'), '/ ');
 
-            if ($path === '' || Routes::collides($path)) {
-                $command->error("The path '{$path}' is empty or already used by another route. Choose another.");
+            if (! preg_match('/^[A-Za-z0-9_\-]+(\/[A-Za-z0-9_\-]+)*$/', $path)) {
+                $command->error(__('my-gallery::gallery.console.invalid_path', ['path' => $path]));
+                $path = null;
+            } elseif (Routes::collides($path)) {
+                $command->error(__('my-gallery::gallery.console.path_taken', ['path' => $path]));
                 $path = null;
             }
         } while ($path === null);
 
         self::writeEnv($command->getLaravel()->environmentFilePath(), 'MY_GALLERY_PATH', $path);
-        $command->info("Public gallery pages will be served at /{$path}.");
+        $command->info(__('my-gallery::gallery.console.enabled', ['path' => $path]));
     }
 
     protected static function writeEnv(string $file, string $key, string $value): void
@@ -66,7 +69,7 @@ class UpgradeCommand extends Command
         $line = "{$key}={$value}";
 
         if (preg_match("/^{$key}=.*$/m", $contents)) {
-            $contents = preg_replace("/^{$key}=.*$/m", $line, $contents);
+            $contents = preg_replace_callback("/^{$key}=.*$/m", fn () => $line, $contents);
         } else {
             $contents .= ($contents !== '' && ! str_ends_with($contents, "\n") ? "\n" : '').$line."\n";
         }

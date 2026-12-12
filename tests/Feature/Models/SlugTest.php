@@ -25,3 +25,12 @@ it('keeps an existing slug when the title changes and an explicit slug when give
     expect($g->fresh()->slug)->toBe('onam')
         ->and($custom->slug)->toBe('my-own');
 });
+
+it('keeps the id fallback slug unique when a title already took it', function () {
+    $taken = Gallery::factory()->create(['title' => 'Gallery 2']);
+    $unsluggable = Gallery::factory()->create(['title' => 'ഓണം']);
+
+    expect($taken->slug)->toBe('gallery-2')
+        ->and($unsluggable->id)->toBe(2)
+        ->and($unsluggable->fresh()->slug)->toBe('gallery-2-2');
+});

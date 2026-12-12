@@ -7,6 +7,12 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
+/** The install command publishes migrations into the skeleton app; remove them so later runs stay clean. */
+function publishedMigrations(): array
+{
+    return glob(database_path('migrations/*.php')) ?: [];
+}
+
 function stub(string $name): object
 {
     return require __DIR__.'/../../database/migrations/'.$name.'.php.stub';
@@ -42,8 +48,8 @@ it('asks for a public path in my-gallery:upgrade and writes MY_GALLERY_PATH to .
     $this->app->loadEnvironmentFrom('.env');
 
     $this->artisan('my-gallery:upgrade', ['--skip-migrations' => true])
-        ->expectsConfirmation('Turn on public gallery pages?', 'yes')
-        ->expectsQuestion('Which URL path should the gallery use?', 'photos')
+        ->expectsConfirmation(__('my-gallery::gallery.console.turn_on'), 'yes')
+        ->expectsQuestion(__('my-gallery::gallery.console.ask_path'), 'photos')
         ->assertSuccessful();
 
     expect(File::get($dir.'/.env'))->toBe("APP_NAME=Test\nMY_GALLERY_PATH=photos\n");
@@ -60,10 +66,10 @@ it('appends MY_GALLERY_PATH when missing and re-asks while the path collides', f
     Route::get('/taken/page', fn () => 'x');
 
     $this->artisan('my-gallery:upgrade', ['--skip-migrations' => true])
-        ->expectsConfirmation('Turn on public gallery pages?', 'yes')
-        ->expectsQuestion('Which URL path should the gallery use?', '/taken/')
-        ->expectsOutputToContain('already used')
-        ->expectsQuestion('Which URL path should the gallery use?', 'gallery')
+        ->expectsConfirmation(__('my-gallery::gallery.console.turn_on'), 'yes')
+        ->expectsQuestion(__('my-gallery::gallery.console.ask_path'), '/taken/')
+        ->expectsOutputToContain(__('my-gallery::gallery.console.path_taken', ['path' => 'taken']))
+        ->expectsQuestion(__('my-gallery::gallery.console.ask_path'), 'gallery')
         ->assertSuccessful();
 
     expect(File::get($dir.'/.env'))->toBe("APP_NAME=Test\nMY_GALLERY_PATH=gallery\n");
@@ -79,7 +85,70 @@ it('leaves .env alone when public pages are declined', function () {
     $this->app->loadEnvironmentFrom('.env');
 
     $this->artisan('my-gallery:upgrade', ['--skip-migrations' => true])
-        ->expectsConfirmation('Turn on public gallery pages?', 'no')
+        ->expectsConfirmation(__('my-gallery::gallery.console.turn_on'), 'no')
+        ->assertSuccessful();
+
+    expect(File::get($dir.'/.env'))->toBe("APP_NAME=Test\n");
+
+    File::deleteDirectory($dir);
+});
+
+it('rejects unsafe paths and writes replacement-looking paths literally', function () {
+    $dir = sys_get_temp_dir().'/mg-env-'.uniqid();
+    File::ensureDirectoryExists($dir);
+    File::put($dir.'/.env', "MY_GALLERY_PATH=old\n");
+    $this->app->useEnvironmentPath($dir);
+    $this->app->loadEnvironmentFrom('.env');
+
+    $this->artisan('my-gallery:upgrade', ['--skip-migrations' => true])
+        ->expectsConfirmation(__('my-gallery::gallery.console.turn_on'), 'yes')
+        ->expectsQuestion(__('my-gallery::gallery.console.ask_path'), 'my photos')
+        ->expectsQuestion(__('my-gallery::gallery.console.ask_path'), 'a#b')
+        ->expectsQuestion(__('my-gallery::gallery.console.ask_path'), '$1\\x')
+        ->expectsQuestion(__('my-gallery::gallery.console.ask_path'), 'photos/2024')
+        ->assertSuccessful();
+
+    expect(File::get($dir.'/.env'))->toBe("MY_GALLERY_PATH=photos/2024\n");
+
+    File::deleteDirectory($dir);
+});
+
+it('asks for the public path during my-gallery:install and writes MY_GALLERY_PATH', function () {
+    $dir = sys_get_temp_dir().'/mg-env-'.uniqid();
+    File::ensureDirectoryExists($dir);
+    File::put($dir.'/.env', "APP_NAME=Test\n");
+    $this->app->useEnvironmentPath($dir);
+    $this->app->loadEnvironmentFrom('.env');
+
+    $before = publishedMigrations();
+    $this->beforeApplicationDestroyed(fn () => File::delete(array_diff(publishedMigrations(), $before)));
+
+    $this->artisan('my-gallery:install')
+        ->expectsConfirmation('Would you like to run the migrations now?', 'no')
+        ->expectsConfirmation(__('my-gallery::gallery.console.turn_on'), 'yes')
+        ->expectsQuestion(__('my-gallery::gallery.console.ask_path'), 'pics')
+        ->expectsConfirmation('Are you using cwsps154/users-roles-permissions in this project?', 'no')
+        ->assertSuccessful();
+
+    expect(File::get($dir.'/.env'))->toBe("APP_NAME=Test\nMY_GALLERY_PATH=pics\n");
+
+    File::deleteDirectory($dir);
+});
+
+it('writes nothing during my-gallery:install when public pages are declined', function () {
+    $dir = sys_get_temp_dir().'/mg-env-'.uniqid();
+    File::ensureDirectoryExists($dir);
+    File::put($dir.'/.env', "APP_NAME=Test\n");
+    $this->app->useEnvironmentPath($dir);
+    $this->app->loadEnvironmentFrom('.env');
+
+    $before = publishedMigrations();
+    $this->beforeApplicationDestroyed(fn () => File::delete(array_diff(publishedMigrations(), $before)));
+
+    $this->artisan('my-gallery:install')
+        ->expectsConfirmation('Would you like to run the migrations now?', 'no')
+        ->expectsConfirmation(__('my-gallery::gallery.console.turn_on'), 'no')
+        ->expectsConfirmation('Are you using cwsps154/users-roles-permissions in this project?', 'no')
         ->assertSuccessful();
 
     expect(File::get($dir.'/.env'))->toBe("APP_NAME=Test\n");
