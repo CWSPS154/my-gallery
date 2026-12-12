@@ -17,8 +17,10 @@ use CWSPS154\MyGallery\Enums\PublishStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class Album extends Model implements HasMedia
 {
@@ -75,5 +77,33 @@ class Album extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(self::COVER_COLLECTION)->singleFile();
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('cover')
+            ->fit(Fit::Crop, 384, 384)
+            ->format('webp')
+            ->performOnCollections(self::COVER_COLLECTION);
+    }
+
+    /**
+     * Own cover, else the cover of the newest public gallery that has one, else the placeholder.
+     */
+    public function coverUrl(string $size = 'cover'): string
+    {
+        if ($this->getFirstMedia(self::COVER_COLLECTION)) {
+            return $this->getFirstMediaUrl(self::COVER_COLLECTION, $size);
+        }
+
+        $gallery = $this->galleries()
+            ->public()
+            ->whereHas('media', fn ($media) => $media->where('collection_name', 'cover-collection'))
+            ->sorted('latest')
+            ->first();
+
+        return $gallery
+            ? $gallery->getFirstMediaUrl('cover-collection', $size)
+            : Gallery::placeholderUrl();
     }
 }
