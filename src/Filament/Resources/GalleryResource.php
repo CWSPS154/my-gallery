@@ -8,17 +8,20 @@
 
 namespace CWSPS154\MyGallery\Filament\Resources;
 
-use CWSPS154\MyGallery\Jobs\SaveGalleryImagesJob;
+use BackedEnum;
 use CWSPS154\MyGallery\Models\Gallery;
 use CWSPS154\MyGallery\MyGalleryServiceProvider;
 use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Filament\Resources\Resource;
-use Illuminate\Contracts\Support\Htmlable;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 
@@ -26,19 +29,17 @@ class GalleryResource extends Resource
 {
     protected static ?string $model = Gallery::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-photo';
-
-    protected static ?string $cluster = null;
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-photo';
 
     protected static ?string $recordTitleAttribute = 'title';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Group::make()
+        return $schema
+            ->components([
+                Group::make()
                     ->schema([
-                        Forms\Components\Section::make()
+                        Section::make()
                             ->schema([
                                 SpatieMediaLibraryFileUpload::make('items.media')
                                     ->collection('gallery-collection')
@@ -52,12 +53,7 @@ class GalleryResource extends Resource
                                     ->maxFiles(20)
                                     ->label(__('my-gallery::gallery.images.&.videos'))
                                     ->helperText(__('my-gallery::gallery.images.&.videos.helper.text'))
-                                    ->columnSpanFull()
-                                    ->optimize('webp')
-                                    ->saveUploadedFileUsing(function ($file, $state, $set, $record) {
-                                        $filePath = $file->getRealPath();
-                                        SaveGalleryImagesJob::dispatch($record, $filePath, 'gallery-collection');
-                                    }),
+                                    ->columnSpanFull(),
                                 Repeater::make('youtubeVideos')
                                     ->label(__('my-gallery::gallery.youtube.links'))
                                     ->relationship('youtubeVideos')
@@ -74,7 +70,7 @@ class GalleryResource extends Resource
 
                                 return true;
                             }),
-                        Forms\Components\Section::make()
+                        Section::make()
                             ->schema([
                                 Forms\Components\TextInput::make('url')
                                     ->label(__('my-gallery::gallery.url'))
@@ -89,9 +85,9 @@ class GalleryResource extends Resource
                                 return false;
                             }),
                     ])->columnSpan(['lg' => 2]),
-                Forms\Components\Group::make()
+                Group::make()
                     ->schema([
-                        Forms\Components\Section::make()
+                        Section::make()
                             ->schema([
                                 Forms\Components\Toggle::make('external')
                                     ->label(__('my-gallery::gallery.external.link'))
@@ -117,17 +113,12 @@ class GalleryResource extends Resource
                                     ->image()
                                     ->maxSize(10240)
                                     ->label(__('my-gallery::gallery.cover.image'))
-                                    ->columnSpanFull()
-                                    ->optimize('webp')
-                                    ->saveUploadedFileUsing(function ($file, $state, $set, $record) {
-                                        $filePath = $file->getRealPath();
-                                        SaveGalleryImagesJob::dispatch($record, $filePath, 'cover-collection');
-                                    }),
-                                Forms\Components\Split::make([
+                                    ->columnSpanFull(),
+                                Flex::make([
                                     Forms\Components\Toggle::make('show_date_in_title')
                                         ->label(__('my-gallery::gallery.date.show'))
                                         ->live()
-                                        ->afterStateUpdated(function (Get $get, $state, Forms\Set $set) {
+                                        ->afterStateUpdated(function (Get $get, $state, Set $set) {
                                             if (! $get('show_date_in_title')) {
                                                 $set('title_invert', false);
                                             }
@@ -137,7 +128,7 @@ class GalleryResource extends Resource
                                         ->label(__('my-gallery::gallery.title.invert'))
                                         ->helperText(__('my-gallery::gallery.title.invert.helper.text'))
                                         ->live()
-                                        ->afterStateUpdated(function (Get $get, $state, Forms\Set $set) {
+                                        ->afterStateUpdated(function (Get $get, $state, Set $set) {
                                             if ($get('title_invert')) {
                                                 $set('show_date_in_title', true);
                                             }
@@ -167,11 +158,6 @@ class GalleryResource extends Resource
         return __('my-gallery::gallery.gallery');
     }
 
-    public static function getNavigationIcon(): string|Htmlable|null
-    {
-        return 'heroicon-o-photo';
-    }
-
     public static function getNavigationGroup(): ?string
     {
         return __('my-gallery::gallery.group');
@@ -184,13 +170,18 @@ class GalleryResource extends Resource
 
     public static function checkAccess(string $method, ?Model $record = null): bool
     {
-        $plugin = Filament::getCurrentPanel()?->getPlugin(MyGalleryServiceProvider::$name);
-        $access = $plugin->$method();
+        $panel = Filament::getCurrentPanel();
+
+        if (! $panel?->hasPlugin(MyGalleryServiceProvider::$name)) {
+            return false;
+        }
+
+        $access = $panel->getPlugin(MyGalleryServiceProvider::$name)->$method();
         if (! empty($access) && is_array($access) && isset($access['ability'], $access['arguments'])) {
             return Gate::allows($access['ability'], $access['arguments']);
         }
 
-        return $access;
+        return (bool) $access;
     }
 
     public static function canViewAny(): bool

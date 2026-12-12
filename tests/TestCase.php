@@ -1,0 +1,90 @@
+<?php
+
+namespace CWSPS154\MyGallery\Tests;
+
+use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
+use BladeUI\Icons\BladeIconsServiceProvider;
+use CWSPS154\MyGallery\MyGalleryServiceProvider;
+use CWSPS154\MyGallery\Tests\Support\NullFileManipulator;
+use Filament\Actions\ActionsServiceProvider;
+use Filament\FilamentServiceProvider;
+use Filament\Forms\FormsServiceProvider;
+use Filament\Infolists\InfolistsServiceProvider;
+use Filament\Notifications\NotificationsServiceProvider;
+use Filament\Schemas\SchemasServiceProvider;
+use Filament\Support\SupportServiceProvider;
+use Filament\Tables\TablesServiceProvider;
+use Filament\Widgets\WidgetsServiceProvider;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use Livewire\LivewireServiceProvider;
+use Orchestra\Testbench\TestCase as Orchestra;
+use RyanChandler\BladeCaptureDirective\BladeCaptureDirectiveServiceProvider;
+use Spatie\MediaLibrary\Conversions\FileManipulator;
+use Spatie\MediaLibrary\MediaLibraryServiceProvider;
+use Workbench\App\Providers\TestPanelProvider;
+
+class TestCase extends Orchestra
+{
+    use LazilyRefreshDatabase;
+
+    protected function getPackageProviders($app)
+    {
+        $providers = [
+            ActionsServiceProvider::class,
+            BladeCaptureDirectiveServiceProvider::class,
+            BladeHeroiconsServiceProvider::class,
+            BladeIconsServiceProvider::class,
+            FilamentServiceProvider::class,
+            FormsServiceProvider::class,
+            InfolistsServiceProvider::class,
+            LivewireServiceProvider::class,
+            NotificationsServiceProvider::class,
+            SchemasServiceProvider::class,
+            SupportServiceProvider::class,
+            TablesServiceProvider::class,
+            WidgetsServiceProvider::class,
+            MediaLibraryServiceProvider::class,
+            MyGalleryServiceProvider::class,
+            TestPanelProvider::class,
+        ];
+
+        sort($providers);
+
+        return $providers;
+    }
+
+    public function getEnvironmentSetUp($app): void
+    {
+        $app['config']->set('database.default', 'testing');
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
+        $app['config']->set('queue.default', 'sync');
+
+        if (! function_exists('imagewebp') && ! extension_loaded('imagick')) {
+            $app->bind(FileManipulator::class, NullFileManipulator::class);
+        }
+    }
+
+    protected function defineDatabaseMigrations(): void
+    {
+        // Testbench's loadMigrationsFrom() ignores *.php.stub files, so run them directly.
+        Schema::create('users', function ($table) {
+            $table->id();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->string('password');
+            $table->rememberToken();
+            $table->timestamps();
+        });
+
+        $stubs = [
+            __DIR__.'/../vendor/spatie/laravel-medialibrary/database/migrations/create_media_table.php.stub',
+            __DIR__.'/../database/migrations/create_galleries_table.php.stub',
+            __DIR__.'/../database/migrations/create_you_tube_links_table.php.stub',
+        ];
+
+        foreach ($stubs as $stub) {
+            (require $stub)->up();
+        }
+    }
+}

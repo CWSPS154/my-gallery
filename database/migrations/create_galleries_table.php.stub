@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('galleries', function (Blueprint $table) {
-            $table->id()->primary();
+            $table->id();
             $table->string('title')->nullable();
             $table->date('date')->nullable();
             $table->boolean('external')->default(false);

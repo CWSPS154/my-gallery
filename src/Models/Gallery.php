@@ -76,11 +76,13 @@ class Gallery extends Model implements HasMedia
             ->format('webp');
         $this->addMediaConversion('thumbnail')
             ->fit(Fit::Crop, 384, 384)
-            ->format('webp');
+            ->format('webp')
+            ->nonQueued();
         $this->addMediaConversion('thumbnail')
             ->fit(Fit::Contain)
             ->extractVideoFrameAtSecond(5)
-            ->performOnCollections('gallery-collection');
+            ->performOnCollections('gallery-collection')
+            ->nonQueued();
     }
 
     /**

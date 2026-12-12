@@ -27,9 +27,8 @@
     "prefer-stable": true,
     "require": {
         "php": "^8.2",
-        "filament/filament": "^3.2",
-        "joshembling/image-optimizer": "^1.4",
-        "filament/spatie-laravel-media-library-plugin": "^3.2",
+        "filament/filament": "^4.0|^5.0",
+        "filament/spatie-laravel-media-library-plugin": "^4.0|^5.0",
         "spatie/laravel-package-tools": "^1.15.0"
     },
     "extra": {
@@ -37,6 +36,30 @@
             "providers": [
                 "CWSPS154\\MyGallery\\MyGalleryServiceProvider"
             ]
+        }
+    },
+    "require-dev": {
+        "laravel/pint": "^1.0",
+        "orchestra/testbench": "^9.0|^10.0|^11.0",
+        "pestphp/pest": "^3.7|^4.0",
+        "pestphp/pest-plugin-laravel": "^3.0|^4.0",
+        "pestphp/pest-plugin-livewire": "^3.0|^4.0"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CWSPS154\\MyGallery\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": "@php ./vendor/bin/testbench package:discover --ansi",
+        "test": "pest",
+        "lint": "pint"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
         }
     }
 }
