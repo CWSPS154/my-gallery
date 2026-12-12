@@ -8,6 +8,7 @@
 
 namespace CWSPS154\MyGallery\Models;
 
+use CWSPS154\MyGallery\Concerns\HasPublicMediaUrls;
 use CWSPS154\MyGallery\Concerns\HasPublicVisibility;
 use CWSPS154\MyGallery\Concerns\HasUniqueSlug;
 use CWSPS154\MyGallery\Database\Factories\GalleryFactory;
@@ -26,6 +27,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class Gallery extends Model implements HasMedia
 {
     use HasFactory;
+    use HasPublicMediaUrls;
     use HasPublicVisibility {
         scopePublic as protected scopeOwnPublic;
         isPublic as protected isOwnPublic;
@@ -283,38 +285,6 @@ class Gallery extends Model implements HasMedia
         $scheme = strtolower((string) parse_url($this->url, PHP_URL_SCHEME));
 
         return in_array($scheme, ['http', 'https'], true) ? $this->url : null;
-    }
-
-    /**
-     * The conversion to use for public output ('' = the original file).
-     * Sizes: thumb, preview, cover, original. Every public URL goes through here and publicUrl().
-     */
-    public function publicConversion(Media $media, string $size): string
-    {
-        if ($size === 'original') {
-            return '';
-        }
-
-        return $media->hasGeneratedConversion($size) ? $size : '';
-    }
-
-    /**
-     * Public URL of a media item at a size; the placeholder when there is no media
-     * or no image to show (e.g. a video without a generated poster).
-     */
-    public function publicUrl(?Media $media, string $size): string
-    {
-        if ($media === null) {
-            return self::placeholderUrl();
-        }
-
-        $conversion = $this->publicConversion($media, $size);
-
-        if ($conversion === '' && $size !== 'original' && ! str_starts_with((string) $media->mime_type, 'image/')) {
-            return self::placeholderUrl();
-        }
-
-        return $media->getUrl($conversion);
     }
 
     public static function placeholderUrl(): string

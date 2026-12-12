@@ -38,21 +38,36 @@
     const prev = dialog.querySelector('[data-mg-prev]');
     const next = dialog.querySelector('[data-mg-next]');
     const fullscreen = dialog.querySelector('[data-mg-fullscreen]');
+    const closeButton = dialog.querySelector('[data-mg-close]');
+
+    if (!stage) {
+      return; // markup was customised without a stage: leave the links as plain links
+    }
     let index = 0;
     let trigger = null;
     let startX = null;
     let swiped = false;
 
-    prev.hidden = next.hidden = items.length < 2;
-    fullscreen.hidden = !document.fullscreenEnabled;
+    const exitFullscreen = () => {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+
+    [prev, next].forEach((button) => button && (button.hidden = items.length < 2));
+    if (fullscreen) {
+      fullscreen.hidden = !document.fullscreenEnabled;
+    }
 
     const show = (i) => {
       index = (i + items.length) % items.length;
       const data = items[index].dataset;
 
       stage.replaceChildren(mediaFor(data)); // also stops the previous video / iframe
-      caption.textContent = data.caption || '';
-      caption.hidden = !data.caption;
+      if (caption) {
+        caption.textContent = data.caption || '';
+        caption.hidden = !data.caption;
+      }
     };
 
     const open = (i) => {
@@ -69,20 +84,24 @@
       open(i);
     }));
 
-    prev.addEventListener('click', () => show(index - 1));
-    next.addEventListener('click', () => show(index + 1));
-    dialog.querySelector('[data-mg-close]').addEventListener('click', () => dialog.close());
+    prev?.addEventListener('click', () => show(index - 1));
+    next?.addEventListener('click', () => show(index + 1));
+    closeButton?.addEventListener('click', () => dialog.close());
 
-    fullscreen.addEventListener('click', () => {
+    fullscreen?.addEventListener('click', () => {
       if (document.fullscreenElement) {
-        document.exitFullscreen();
+        exitFullscreen();
       } else {
-        dialog.requestFullscreen().catch(() => {});
+        dialog.requestFullscreen?.().catch(() => {});
       }
     });
 
-    // Esc closes natively (the dialog's cancel event). Arrow keys navigate.
+    // Esc closes natively (the dialog's cancel event). Arrow keys navigate, except while a video
+    // has focus, where they seek and change the volume.
     dialog.addEventListener('keydown', (event) => {
+      if (event.target instanceof HTMLMediaElement) {
+        return;
+      }
       if (event.key === 'ArrowLeft') {
         show(index - 1);
       } else if (event.key === 'ArrowRight') {
@@ -101,7 +120,10 @@
       }
     });
 
-    stage.addEventListener('pointerdown', (event) => { startX = event.clientX; });
+    stage.addEventListener('pointerdown', (event) => {
+      startX = event.clientX;
+      swiped = false;
+    });
     stage.addEventListener('pointercancel', () => { startX = null; });
     stage.addEventListener('pointerup', (event) => {
       if (startX === null) {
@@ -117,14 +139,19 @@
 
     dialog.addEventListener('close', () => {
       stage.replaceChildren();
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
+      exitFullscreen();
       trigger?.focus();
     });
   };
 
-  const boot = () => document.querySelectorAll('[data-mg-gallery]').forEach(init);
+  // One broken gallery must not stop the others from working.
+  const boot = () => document.querySelectorAll('[data-mg-gallery]').forEach((root) => {
+    try {
+      init(root);
+    } catch (error) {
+      console.error('my-gallery: lightbox failed to start', error);
+    }
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);

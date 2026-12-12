@@ -21,9 +21,12 @@ class GalleryIndexController
 
     public function __invoke(Request $request): View
     {
-        $search = (string) $request->query('search', '');
-        $album = (string) $request->query('album', '');
-        $sort = in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'latest';
+        // Query values may be arrays (?search[]=x); anything that is not a string is ignored.
+        $query = fn (string $key): string => is_string($value = $request->query($key)) ? $value : '';
+
+        $search = $query('search');
+        $album = $query('album');
+        $sort = in_array($query('sort'), self::SORTS, true) ? $query('sort') : 'latest';
 
         $galleries = Gallery::query()
             ->public()

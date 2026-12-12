@@ -3,7 +3,11 @@
 @php
     $items = $gallery->getMedia('gallery-collection');
     $videos = $gallery->youtubeVideos
-        ->map(fn ($link) => ['url' => $link->url, 'embed' => \CWSPS154\MyGallery\Support\YouTube::embedUrl($link->url)])
+        ->map(fn ($link) => [
+            'href' => \CWSPS154\MyGallery\Support\YouTube::watchUrl($link->url),
+            'embed' => \CWSPS154\MyGallery\Support\YouTube::embedUrl($link->url),
+            'thumb' => \CWSPS154\MyGallery\Support\YouTube::thumbnailUrl($link->url),
+        ])
         ->filter(fn ($video) => $video['embed'] !== null);
 @endphp
 
@@ -36,8 +40,8 @@
             @endforeach
             @foreach ($videos as $video)
                 <li class="mg-item">
-                    <a class="mg-item-link" href="{{ $video['url'] }}" data-mg-item data-type="youtube" data-src="{{ $video['embed'] }}" data-alt="{{ __('my-gallery::public.youtube') }}">
-                        <img src="{{ \CWSPS154\MyGallery\Support\YouTube::thumbnailUrl($video['url']) }}" alt="{{ __('my-gallery::public.youtube') }}" loading="lazy" width="384" height="216">
+                    <a class="mg-item-link" href="{{ $video['href'] }}" data-mg-item data-type="youtube" data-src="{{ $video['embed'] }}" data-alt="{{ __('my-gallery::public.youtube') }}">
+                        <img src="{{ $video['thumb'] }}" alt="{{ __('my-gallery::public.youtube') }}" loading="lazy" width="384" height="216">
                         <span class="mg-play" aria-hidden="true">&#9654;</span>
                     </a>
                 </li>

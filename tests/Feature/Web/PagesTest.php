@@ -217,6 +217,65 @@ it('renders inside a site layout component when public.layout is a string', func
         ->assertSeeInOrder(['<main id="component-shell">', 'Onam feast', '</main>'], false);
 });
 
+function headOf(string $html): string
+{
+    return substr($html, 0, (int) strpos($html, '</head>'));
+}
+
+it('puts SEO and assets in the site head when the array layout names a head stack', function () {
+    View::addLocation(__DIR__.'/../../Support/views');
+    enablePublicRoutes('photos', ['layout' => ['view' => 'site-layout', 'section' => 'main', 'head' => 'head']]);
+    $gallery = Gallery::factory()->published()->create(['title' => 'Onam feast', 'show_date_in_title' => false]);
+
+    $html = get('/photos/'.$gallery->slug)->assertOk()->getContent();
+
+    expect(headOf($html))->toContain('<title>Onam feast</title>')
+        ->toContain('rel="canonical"')
+        ->toContain('vendor/my-gallery/my-gallery.css')
+        ->and(substr_count($html, '<title>'))->toBe(1)
+        ->and(substr_count($html, 'rel="canonical"'))->toBe(1);
+});
+
+it('puts SEO and assets in the head slot of a component layout when public.head_stack is set', function () {
+    View::addLocation(__DIR__.'/../../Support/views');
+    enablePublicRoutes('photos', ['layout' => 'site-shell', 'head_stack' => 'head']);
+    $gallery = Gallery::factory()->published()->create(['title' => 'Onam feast', 'show_date_in_title' => false]);
+
+    $html = get('/photos/'.$gallery->slug)->assertOk()->getContent();
+
+    expect(headOf($html))->toContain('<title>Onam feast</title>')
+        ->toContain('rel="canonical"')
+        ->toContain('vendor/my-gallery/my-gallery.js')
+        ->and(substr_count($html, '<title>'))->toBe(1);
+});
+
+it('pushes to public.head_stack for array layouts without a head key', function () {
+    View::addLocation(__DIR__.'/../../Support/views');
+    enablePublicRoutes('photos', ['layout' => ['view' => 'site-layout', 'section' => 'main'], 'head_stack' => 'head']);
+
+    expect(headOf(get('/photos')->assertOk()->getContent()))
+        ->toContain('<title>')
+        ->toContain('rel="canonical"');
+});
+
+it('ignores array query parameters instead of failing', function () {
+    enablePublicRoutes();
+    Gallery::factory()->published()->create(['title' => 'Onam feast']);
+
+    get('/photos?search[]=x&album[]=y&sort[]=z')->assertOk()->assertSee('Onam feast');
+});
+
+it('never renders a javascript: YouTube link', function () {
+    enablePublicRoutes();
+    $gallery = Gallery::factory()->published()->create();
+    YouTubeLink::create(['gallery_id' => $gallery->id, 'url' => 'javascript://www.youtube.com/watch?v=dQw4w9WgXcQ&x=%0Aalert(document.domain)']);
+    YouTubeLink::create(['gallery_id' => $gallery->id, 'url' => 'https://youtu.be/dQw4w9WgXcQ?si=abc']);
+
+    get('/photos/'.$gallery->slug)->assertOk()
+        ->assertDontSee('javascript:', false)
+        ->assertSee('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"', false);
+});
+
 it('renders the package layout by default', function () {
     enablePublicRoutes();
 

@@ -156,7 +156,11 @@ it('uses the album cover, then the newest public gallery cover, then the placeho
 
     $album = $album->fresh();
 
-    expect($album->coverUrl())->toBe($album->getFirstMediaUrl('album-cover', 'cover'))
+    $own = $album->getFirstMedia('album-cover');
+
+    // Conversions are not generated in tests, so the public URL falls back to the original file.
+    expect($album->coverUrl())->toBe($album->publicUrl($own, 'cover'))
+        ->and($album->coverUrl())->toBe($own->getUrl())
         ->and($album->coverUrl())->toContain('own')
         ->and($album->coverUrl())->not->toBe($new->getFirstMediaUrl('cover-collection', 'cover'));
 });

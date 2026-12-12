@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace CWSPS154\MyGallery\Models;
 
+use CWSPS154\MyGallery\Concerns\HasPublicMediaUrls;
 use CWSPS154\MyGallery\Concerns\HasPublicVisibility;
 use CWSPS154\MyGallery\Concerns\HasUniqueSlug;
 use CWSPS154\MyGallery\Database\Factories\AlbumFactory;
@@ -27,6 +28,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class Album extends Model implements HasMedia
 {
     use HasFactory;
+    use HasPublicMediaUrls;
     use HasPublicVisibility;
     use HasUniqueSlug;
     use InteractsWithMedia;
@@ -127,8 +129,8 @@ class Album extends Model implements HasMedia
      */
     public function coverUrl(string $size = 'cover'): string
     {
-        if ($this->getFirstMedia(self::COVER_COLLECTION)) {
-            return $this->getFirstMediaUrl(self::COVER_COLLECTION, $size);
+        if ($own = $this->getFirstMedia(self::COVER_COLLECTION)) {
+            return $this->publicUrl($own, $size);
         }
 
         $gallery = $this->relationLoaded('coverGallery') ? $this->coverGallery : $this->coverGallery()->first();
