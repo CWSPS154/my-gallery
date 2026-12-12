@@ -9,8 +9,10 @@
 namespace CWSPS154\MyGallery\Filament\Resources;
 
 use BackedEnum;
+use Closure;
 use CWSPS154\MyGallery\Models\Gallery;
 use CWSPS154\MyGallery\MyGalleryServiceProvider;
+use CWSPS154\MyGallery\Support\YouTube;
 use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Forms\Components\Repeater;
@@ -43,7 +45,7 @@ class GalleryResource extends Resource
                             ->schema([
                                 SpatieMediaLibraryFileUpload::make('items.media')
                                     ->collection('gallery-collection')
-                                    ->conversion('thumbnail')
+                                    ->conversion('thumb')
                                     ->acceptedFileTypes(['image/*', 'video/*'])
                                     ->multiple()
                                     ->reorderable()
@@ -61,7 +63,12 @@ class GalleryResource extends Resource
                                         Forms\Components\TextInput::make('url')
                                             ->label(__('my-gallery::gallery.links'))
                                             ->url()
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                                if (filled($value) && ! YouTube::isValid((string) $value)) {
+                                                    $fail(__('my-gallery::gallery.invalid.youtube.link'));
+                                                }
+                                            }),
                                     ])->defaultItems(0),
                             ])->visible(function (Get $get) {
                                 if ($get('external')) {
@@ -177,11 +184,15 @@ class GalleryResource extends Resource
         }
 
         $access = $panel->getPlugin(MyGalleryServiceProvider::$name)->$method();
-        if (! empty($access) && is_array($access) && isset($access['ability'], $access['arguments'])) {
-            return Gate::allows($access['ability'], $access['arguments']);
+        if (is_array($access)) {
+            if (isset($access['ability'], $access['arguments'])) {
+                return Gate::allows($access['ability'], $access['arguments']);
+            }
+
+            return false;
         }
 
-        return (bool) $access;
+        return $access === true;
     }
 
     public static function canViewAny(): bool

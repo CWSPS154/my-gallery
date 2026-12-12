@@ -25,6 +25,7 @@ class MyGalleryServiceProvider extends PackageServiceProvider
             ->hasViews()
             ->hasConfigFile()
             ->hasTranslations()
+            ->hasAssets()
             ->hasMigrations(
                 [
                     'create_galleries_table',
@@ -46,7 +47,7 @@ class MyGalleryServiceProvider extends PackageServiceProvider
                             ]);
                         }
                         $command->info('I hope this package will help you to build a gallery manager');
-                        $command->askToStarRepoOnGitHub('CWSPS154/filament-gallery');
+                        $command->askToStarRepoOnGitHub('CWSPS154/my-gallery');
                     });
             });
     }

@@ -19,6 +19,7 @@ return [
     'images.&.videos' => 'Images & Videos',
     'images.&.videos.helper.text' => 'Files are uploading as asynchronously.',
     'youtube.links' => 'Youtube links',
+    'invalid.youtube.link' => 'Enter a valid YouTube video link.',
     'links' => 'Links',
     'url' => 'URL',
     'created' => 'Created on',
