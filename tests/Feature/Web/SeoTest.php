@@ -15,7 +15,8 @@ it('outputs title, description, canonical, og:image and ImageGallery JSON-LD', f
     $gallery = Gallery::factory()->published()->create(['title' => 'Onam feast', 'description' => 'Sadya and pookalam', 'show_date_in_title' => false]);
     $cover = $gallery->addMedia(UploadedFile::fake()->image('cover.jpg'))->toMediaCollection('cover-collection');
     $canonical = route('my-gallery.show', $gallery);
-    $image = $gallery->publicUrl($cover, 'cover');
+    // fresh(): conversions may have run after upload (queued), which updates the stored row only.
+    $image = $gallery->publicUrl($cover->fresh(), 'cover');
 
     $html = get('/photos/'.$gallery->slug)->assertOk()
         ->assertSee('<title>Onam feast</title>', false)

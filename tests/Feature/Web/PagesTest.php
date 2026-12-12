@@ -169,7 +169,7 @@ it('renders captions, alt text, YouTube embeds and the lightbox markup', functio
         ->assertSee('alt="Flower carpet"', false)
         ->assertSee('alt="Onam &lt;b&gt;feast&lt;/b&gt;"', false)
         ->assertSee('loading="lazy"', false)
-        ->assertSee('srcset="'.e($gallery->publicUrl($a, 'thumb')).' 384w, '.e($gallery->publicUrl($a, 'preview')).' 1920w"', false)
+        ->assertSee('srcset="'.e($gallery->publicUrl($a->fresh(), 'thumb')).' 384w, '.e($gallery->publicUrl($a->fresh(), 'preview')).' 1920w"', false)
         ->assertSee('data-type="video"', false)
         ->assertSee('data-src="'.e($gallery->publicUrl($video, 'original')).'"', false)
         ->assertSee('data-type="youtube"', false)
@@ -187,7 +187,9 @@ it('falls back to the original image when a conversion is not generated, and to 
     $image = $gallery->addMedia(UploadedFile::fake()->image('a.jpg'))->toMediaCollection('gallery-collection');
     $video = fakeVideo($gallery);
 
-    $image->markAsConversionGenerated('preview');
+    // Set the conversion state explicitly: whether conversions run depends on the PHP build.
+    $image->markAsConversionGenerated('preview')->markAsConversionNotGenerated('thumb');
+    $video->markAsConversionNotGenerated('thumb');
 
     expect($gallery->publicConversion($image, 'preview'))->toBe('preview')
         ->and($gallery->publicUrl($image, 'preview'))->toBe($image->getUrl('preview'))
