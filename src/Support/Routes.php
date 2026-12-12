@@ -75,6 +75,32 @@ class Routes
         Route::getRoutes()->refreshActionLookups();
     }
 
+    /**
+     * Register the read-only JSON API under my-gallery.api.prefix. Does nothing unless my-gallery.api.enabled.
+     *
+     * @throws RuntimeException when another route already uses the prefix
+     */
+    public static function registerApi(): void
+    {
+        if (! config('my-gallery.api.enabled')) {
+            return;
+        }
+
+        $prefix = trim((string) config('my-gallery.api.prefix'), '/');
+
+        if (self::collides($prefix, ignorePackageRoutes: true)) {
+            throw new RuntimeException("my-gallery: the API prefix '{$prefix}' is already used by another route. Change my-gallery.api.prefix.");
+        }
+
+        Route::prefix($prefix)
+            ->name(self::NAME_PREFIX.'api.')
+            ->middleware((array) config('my-gallery.api.middleware', ['api']))
+            ->group(__DIR__.'/../../routes/api.php');
+
+        Route::getRoutes()->refreshNameLookups();
+        Route::getRoutes()->refreshActionLookups();
+    }
+
     public static function segment(string $page): string
     {
         return trim((string) config("my-gallery.public.segments.{$page}", $page), '/');

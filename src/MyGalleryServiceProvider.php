@@ -67,6 +67,7 @@ class MyGalleryServiceProvider extends PackageServiceProvider
         $this->app->booted(function (): void {
             if (! $this->app->routesAreCached()) {
                 Routes::registerPublic();
+                Routes::registerApi();
             }
         });
     }

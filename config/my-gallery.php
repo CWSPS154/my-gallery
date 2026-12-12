@@ -72,4 +72,16 @@ return [
         'head_stack' => null,
         'per_page' => 24,
     ],
+
+    /*
+     * Read-only JSON API for public galleries and albums. Off by default; opt in with MY_GALLERY_API=true.
+     * Add your own middleware (e.g. 'auth:sanctum') to restrict it. per_page is capped at per_page_max.
+     */
+    'api' => [
+        'enabled' => (bool) env('MY_GALLERY_API', false),
+        'prefix' => 'api/gallery',
+        'middleware' => ['api', 'throttle:60,1'],
+        'per_page' => 24,
+        'per_page_max' => 50,
+    ],
 ];
