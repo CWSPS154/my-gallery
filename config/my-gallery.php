@@ -30,4 +30,15 @@ return [
         'image_max_dimensions' => env('MY_GALLERY_IMAGE_MAX_DIMENSIONS') === null ? null : (int) env('MY_GALLERY_IMAGE_MAX_DIMENSIONS'),
         'youtube_max_links' => env('MY_GALLERY_YOUTUBE_MAX_LINKS') === null ? null : (int) env('MY_GALLERY_YOUTUBE_MAX_LINKS'),
     ],
+
+    /*
+     * Defaults applied to newly created galleries (editable per gallery in the admin).
+     */
+    'watermark' => [
+        'default' => false,
+    ],
+
+    'downloads' => [
+        'default' => false,
+    ],
 ];

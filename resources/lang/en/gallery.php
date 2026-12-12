@@ -8,6 +8,8 @@
 
 return [
     'gallery' => 'My Gallery',
+    'status.draft' => 'Draft',
+    'status.published' => 'Published',
     'group' => 'Content',
     'title' => 'Title',
     'title.invert' => 'Invert Title',
