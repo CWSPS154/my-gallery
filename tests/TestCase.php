@@ -28,6 +28,18 @@ class TestCase extends Orchestra
 {
     use LazilyRefreshDatabase;
 
+    protected function setUp(): void
+    {
+        // A crashed optimize run must never leave a stale cache that breaks every later test.
+        $cache = __DIR__.'/../vendor/orchestra/testbench-core/laravel/bootstrap/cache';
+
+        foreach (array_merge(glob($cache.'/config.php') ?: [], glob($cache.'/routes-*.php') ?: []) as $file) {
+            @unlink($file);
+        }
+
+        parent::setUp();
+    }
+
     protected function getPackageProviders($app)
     {
         $providers = [
