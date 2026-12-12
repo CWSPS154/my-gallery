@@ -48,4 +48,21 @@ return [
     'downloads' => [
         'default' => false,
     ],
+
+    /*
+     * Public pages. Off until a path is set (MY_GALLERY_PATH in .env, written by my-gallery:install / my-gallery:upgrade).
+     * layout: null = the package's own page; 'component-name' = render inside <x-component-name>;
+     *         ['view' => 'layouts.app', 'section' => 'content'] = extend that view and fill that section.
+     */
+    'public' => [
+        'path' => env('MY_GALLERY_PATH'),
+        'middleware' => ['web'],
+        'domain' => null,
+        'segments' => [
+            'albums' => 'albums',
+            'download' => 'download',
+        ],
+        'layout' => null,
+        'per_page' => 24,
+    ],
 ];

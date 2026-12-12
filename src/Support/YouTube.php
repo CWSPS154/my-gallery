@@ -49,7 +49,7 @@ class YouTube
     {
         $id = self::videoId($url);
 
-        return $id ? 'https://www.youtube.com/embed/'.$id : null;
+        return $id ? 'https://www.youtube-nocookie.com/embed/'.$id : null;
     }
 
     public static function thumbnailUrl(string $url): ?string

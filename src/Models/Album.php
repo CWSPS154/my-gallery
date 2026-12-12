@@ -15,8 +15,10 @@ use CWSPS154\MyGallery\Concerns\HasUniqueSlug;
 use CWSPS154\MyGallery\Database\Factories\AlbumFactory;
 use CWSPS154\MyGallery\Enums\PublishStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -98,6 +100,29 @@ class Album extends Model implements HasMedia
     }
 
     /**
+     * The newest public gallery that has a cover (fallback cover for the album).
+     */
+    public function coverGallery(): HasOne
+    {
+        return $this->hasOne(Gallery::class)
+            ->public()
+            ->whereHas('media', fn ($media) => $media->where('collection_name', 'cover-collection'))
+            ->sorted('latest')
+            ->limit(1);
+    }
+
+    /**
+     * Eager-load everything coverUrl() needs, so an album grid runs a fixed number of queries.
+     */
+    public function scopeWithCover(Builder $query): Builder
+    {
+        return $query->with([
+            'media',
+            'coverGallery.media' => fn ($media) => $media->where('collection_name', 'cover-collection'),
+        ]);
+    }
+
+    /**
      * Own cover, else the cover of the newest public gallery that has one, else the placeholder.
      */
     public function coverUrl(string $size = 'cover'): string
@@ -106,14 +131,10 @@ class Album extends Model implements HasMedia
             return $this->getFirstMediaUrl(self::COVER_COLLECTION, $size);
         }
 
-        $gallery = $this->galleries()
-            ->public()
-            ->whereHas('media', fn ($media) => $media->where('collection_name', 'cover-collection'))
-            ->sorted('latest')
-            ->first();
+        $gallery = $this->relationLoaded('coverGallery') ? $this->coverGallery : $this->coverGallery()->first();
 
         return $gallery
-            ? $gallery->getFirstMediaUrl('cover-collection', $size)
+            ? $gallery->publicUrl($gallery->getFirstMedia('cover-collection'), $size)
             : Gallery::placeholderUrl();
     }
 }

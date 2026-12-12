@@ -18,7 +18,7 @@ it('extracts video ids', function (string $url, ?string $id) {
 it('builds embed and thumbnail urls and validates', function () {
     $url = 'https://youtu.be/dQw4w9WgXcQ';
 
-    expect(YouTube::embedUrl($url))->toBe('https://www.youtube.com/embed/dQw4w9WgXcQ')
+    expect(YouTube::embedUrl($url))->toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
         ->and(YouTube::thumbnailUrl($url))->toBe('https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg')
         ->and(YouTube::isValid($url))->toBeTrue()
         ->and(YouTube::embedUrl('https://vimeo.com/1'))->toBeNull()

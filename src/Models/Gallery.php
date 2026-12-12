@@ -251,6 +251,72 @@ class Gallery extends Model implements HasMedia
         return $this->hasMany(YouTubeLink::class, 'gallery_id', 'id');
     }
 
+    /**
+     * Eager-load what a gallery card needs: the album and the cover media only.
+     */
+    public function scopeWithCard(Builder $query): Builder
+    {
+        return $query->with([
+            'album',
+            'media' => fn ($media) => $media->where('collection_name', 'cover-collection'),
+        ]);
+    }
+
+    public function scopeInAlbum(Builder $query, ?string $albumSlug): Builder
+    {
+        $albumSlug = trim((string) $albumSlug);
+
+        return $albumSlug === ''
+            ? $query
+            : $query->whereHas('album', fn (Builder $album) => $album->where('slug', $albumSlug));
+    }
+
+    /**
+     * The external link, only when it is a plain http(s) URL (never javascript: or data:).
+     */
+    public function externalUrl(): ?string
+    {
+        if (! $this->external || ! is_string($this->url)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) parse_url($this->url, PHP_URL_SCHEME));
+
+        return in_array($scheme, ['http', 'https'], true) ? $this->url : null;
+    }
+
+    /**
+     * The conversion to use for public output ('' = the original file).
+     * Sizes: thumb, preview, cover, original. Every public URL goes through here and publicUrl().
+     */
+    public function publicConversion(Media $media, string $size): string
+    {
+        if ($size === 'original') {
+            return '';
+        }
+
+        return $media->hasGeneratedConversion($size) ? $size : '';
+    }
+
+    /**
+     * Public URL of a media item at a size; the placeholder when there is no media
+     * or no image to show (e.g. a video without a generated poster).
+     */
+    public function publicUrl(?Media $media, string $size): string
+    {
+        if ($media === null) {
+            return self::placeholderUrl();
+        }
+
+        $conversion = $this->publicConversion($media, $size);
+
+        if ($conversion === '' && $size !== 'original' && ! str_starts_with((string) $media->mime_type, 'image/')) {
+            return self::placeholderUrl();
+        }
+
+        return $media->getUrl($conversion);
+    }
+
     public static function placeholderUrl(): string
     {
         return asset('vendor/my-gallery/placeholder.webp');

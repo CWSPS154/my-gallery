@@ -47,7 +47,7 @@ it('rejects an invalid YouTube link in the admin form', function () {
 });
 
 it('keeps deprecated Gallery youtube wrappers working', function () {
-    expect(Gallery::convertToEmbedUrl('https://youtu.be/dQw4w9WgXcQ'))->toBe('https://www.youtube.com/embed/dQw4w9WgXcQ')
+    expect(Gallery::convertToEmbedUrl('https://youtu.be/dQw4w9WgXcQ'))->toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
         ->and(Gallery::getYouTubeThumbnail('https://vimeo.com/1'))->toBeNull();
 });
 

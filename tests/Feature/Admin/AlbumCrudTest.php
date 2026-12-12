@@ -149,7 +149,7 @@ it('uses the album cover, then the newest public gallery cover, then the placeho
         $g->addMedia(UploadedFile::fake()->image($g->title.'.jpg'))->toMediaCollection('cover-collection');
     }
 
-    expect($album->coverUrl())->toBe($new->getFirstMediaUrl('cover-collection', 'cover'))
+    expect($album->coverUrl())->toBe($new->publicUrl($new->getFirstMedia('cover-collection'), 'cover'))
         ->and($album->coverUrl())->not->toBe(Gallery::placeholderUrl());
 
     $album->addMedia(UploadedFile::fake()->image('own.jpg'))->toMediaCollection('album-cover');

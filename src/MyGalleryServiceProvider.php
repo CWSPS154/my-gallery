@@ -13,6 +13,7 @@ namespace CWSPS154\MyGallery;
 use CWSPS154\MyGallery\Console\CheckCommand;
 use CWSPS154\MyGallery\Console\UpgradeCommand;
 use CWSPS154\MyGallery\Database\Seeders\DatabaseSeeder;
+use CWSPS154\MyGallery\Support\Routes;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -58,5 +59,15 @@ class MyGalleryServiceProvider extends PackageServiceProvider
                         $command->askToStarRepoOnGitHub('CWSPS154/my-gallery');
                     });
             });
+    }
+
+    public function packageBooted(): void
+    {
+        // After the app's own routes, so the collision check sees them. Cached routes already contain ours.
+        $this->app->booted(function (): void {
+            if (! $this->app->routesAreCached()) {
+                Routes::registerPublic();
+            }
+        });
     }
 }

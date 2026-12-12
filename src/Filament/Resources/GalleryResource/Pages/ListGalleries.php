@@ -83,6 +83,13 @@ class ListGalleries extends ListRecords
             ->visible($this->getResource()::canEdit($record));
     }
 
+    public function getViewOnSiteAction(Gallery $record): Actions\Action
+    {
+        return EditGallery::viewOnSiteAction(fn (): Gallery => $record)
+            ->name('viewOnSite'.$record->getKey())
+            ->iconButton();
+    }
+
     public function getTitle(): string|Htmlable
     {
         return __('my-gallery::gallery.gallery');

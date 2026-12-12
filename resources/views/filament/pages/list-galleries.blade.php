@@ -64,7 +64,11 @@
                                         <p>{{ __('my-gallery::gallery.updated') .' : '. $gallery->updated_at->diffForHumans() }}</p>
                                     </div>
                                 </div>
-                                <div class="flex justify-between items-center mt-2">
+                                <div class="flex justify-between items-center gap-x-1 mt-2">
+                                    @php($viewOnSite = $this->getViewOnSiteAction($gallery))
+                                    @if($viewOnSite->isVisible())
+                                        {{ $viewOnSite }}
+                                    @endif
                                     {{ $this->getEditAction($gallery) }}
                                 </div>
                             </div>
