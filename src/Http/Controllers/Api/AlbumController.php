@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace CWSPS154\MyGallery\Http\Controllers\Api;
 
+use CWSPS154\MyGallery\Http\Controllers\Api\Concerns\ResolvesPerPage;
 use CWSPS154\MyGallery\Http\Resources\AlbumData;
 use CWSPS154\MyGallery\Http\Resources\GalleryData;
 use CWSPS154\MyGallery\Models\Album;
@@ -19,7 +20,9 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class AlbumController
 {
-    public function index(): AnonymousResourceCollection
+    use ResolvesPerPage;
+
+    public function index(Request $request): AnonymousResourceCollection
     {
         return AlbumData::collection(
             Album::query()
@@ -28,7 +31,8 @@ class AlbumController
                 ->withCount(['galleries' => fn ($q) => $q->public()])
                 ->orderBy('sort_order')
                 ->orderBy('name')
-                ->get()
+                ->paginate($this->perPage($request))
+                ->withQueryString()
         );
     }
 
@@ -42,7 +46,7 @@ class AlbumController
             ->public()
             ->withCard()
             ->sorted('latest')
-            ->paginate(GalleryController::perPage($request))
+            ->paginate($this->perPage($request))
             ->withQueryString();
 
         return (new AlbumData($album))

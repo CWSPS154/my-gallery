@@ -71,12 +71,23 @@ it('caps per_page and falls back on invalid values', function () {
     Gallery::factory()->published()->count(5)->create();
 
     $this->getJson('/api/gallery/galleries?per_page=500')->assertOk()->assertJsonPath('meta.per_page', 3)->assertJsonCount(3, 'data');
-    $this->getJson('/api/gallery/galleries?per_page=0')->assertOk()->assertJsonPath('meta.per_page', 1);
+    $this->getJson('/api/gallery/galleries?per_page=0')->assertOk()->assertJsonPath('meta.per_page', 2);
     $this->getJson('/api/gallery/galleries?per_page=abc')->assertOk()->assertJsonPath('meta.per_page', 2);
     $this->getJson('/api/gallery/galleries?per_page[]=1')->assertOk()->assertJsonPath('meta.per_page', 2);
     $this->getJson('/api/gallery/galleries')->assertOk()
         ->assertJsonStructure(['data', 'links' => ['first', 'next'], 'meta' => ['current_page', 'total', 'per_page']])
         ->assertJsonPath('meta.total', 5);
+});
+
+it('keeps detail fields off list cards', function () {
+    enableApi();
+    $g = Gallery::factory()->published()->create();
+    $g->addMedia(UploadedFile::fake()->image('m.jpg'))->toMediaCollection('gallery-collection');
+    $g->youtubeVideos()->create(['url' => 'https://youtu.be/dQw4w9WgXcQ']);
+
+    $card = $this->getJson('/api/gallery/galleries')->assertOk()->json('data.0');
+
+    expect($card)->not->toHaveKeys(['media', 'youtube', 'download_url'])->toHaveKey('cover_url');
 });
 
 it('does not 500 on array query params and keeps the query string in links', function () {

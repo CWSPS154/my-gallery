@@ -25,7 +25,17 @@ it('lists public albums with public gallery counts only', function () {
     expect(collect($response->json('data'))->pluck('name')->all())->toBe(['Kerala', 'Goa'])
         ->and($response->json('data.0.galleries_count'))->toBe(2)
         ->and($response->json('data.1.galleries_count'))->toBe(0)
-        ->and($response->json('data.0'))->toHaveKeys(['slug', 'description', 'cover_url']);
+        ->and($response->json('data.0'))->toHaveKeys(['slug', 'description', 'cover_url'])
+        ->and($response->json())->toHaveKeys(['links', 'meta']);
+});
+
+it('paginates the album list with a capped per_page', function () {
+    enableApi(['per_page' => 2, 'per_page_max' => 3]);
+    Album::factory()->published()->count(5)->create();
+
+    $this->getJson('/api/gallery/albums')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 5);
+    $this->getJson('/api/gallery/albums?per_page=99')->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('meta.per_page', 3);
+    expect($this->getJson('/api/gallery/albums?per_page=1')->json('links.next'))->toContain('per_page=1');
 });
 
 it('shows an album with its paginated public galleries', function () {

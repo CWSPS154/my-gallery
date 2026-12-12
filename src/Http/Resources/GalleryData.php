@@ -17,16 +17,24 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
 
 /**
- * A gallery card; the detail fields (media, youtube, download_url) appear when the controller loaded youtubeVideos.
+ * A gallery card; GalleryData::detail() adds media, youtube and download_url (the controller must have loaded them).
  *
  * @mixin Gallery
  */
 class GalleryData extends JsonResource
 {
+    private bool $detail = false;
+
+    public static function detail(Gallery $gallery): static
+    {
+        $resource = new static($gallery);
+        $resource->detail = true;
+
+        return $resource;
+    }
+
     public function toArray(Request $request): array
     {
-        $detail = $this->resource->relationLoaded('youtubeVideos');
-
         $data = [
             'slug' => $this->slug,
             'title' => $this->title,
@@ -43,7 +51,7 @@ class GalleryData extends JsonResource
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
 
-        if (! $detail) {
+        if (! $this->detail) {
             return $data;
         }
 
