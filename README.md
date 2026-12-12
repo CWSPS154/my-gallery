@@ -57,6 +57,23 @@ MyGalleryPlugin::make()
     ->canDelete(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Gallery::DELETE_GALLERY),
 ```
 
+Abilities are evaluated lazily on every check (so `auth()->user()` is available inside closures). Albums have their own abilities, and downloads can be restricted too
+
+```php
+MyGalleryPlugin::make()
+    ->canViewAnyAlbums(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Album::VIEW_ALBUM)
+    ->canCreateAlbums(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Album::CREATE_ALBUM)
+    ->canEditAlbums(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Album::EDIT_ALBUM)
+    ->canDeleteAlbums(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Album::DELETE_ALBUM)
+    ->canDownload(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Gallery::DOWNLOAD_GALLERY),
+```
+
+**Changed in v2**
+
+- A string ability without arguments (e.g. `->canEdit('edit-gallery')`) is now a real Gate check against the record, or the model class when there is no record. In v1 it was always allowed.
+- Closures are evaluated on every check, not once at panel registration, and must return exactly `true` to allow.
+- The `getCan*()` getters return the configured raw value (`bool`, `Closure` or ability string).
+
 You can publish the config file `my-gallery.php`, by running this command
 
 ```shell

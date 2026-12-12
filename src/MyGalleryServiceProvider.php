@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace CWSPS154\MyGallery;
 
 use CWSPS154\MyGallery\Console\CheckCommand;
+use CWSPS154\MyGallery\Console\UpgradeCommand;
 use CWSPS154\MyGallery\Database\Seeders\DatabaseSeeder;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
@@ -28,10 +29,14 @@ class MyGalleryServiceProvider extends PackageServiceProvider
             ->hasTranslations()
             ->hasAssets()
             ->hasCommand(CheckCommand::class)
+            ->hasCommand(UpgradeCommand::class)
             ->hasMigrations(
                 [
                     'create_galleries_table',
                     'create_you_tube_links_table',
+                    'create_albums_table',
+                    'upgrade_galleries_table_for_v2',
+                    'create_gallery_views_table',
                 ]
             )
             ->hasInstallCommand(function (InstallCommand $command) {
@@ -42,6 +47,7 @@ class MyGalleryServiceProvider extends PackageServiceProvider
                     ->publishMigrations()
                     ->askToRunMigrations()
                     ->endWith(function (InstallCommand $command) {
+                        UpgradeCommand::askForPublicPath($command);
                         if ($command->confirm('Are you using cwsps154/users-roles-permissions in this project?')) {
                             $command->comment('Running seeder...');
                             $command->call('db:seed', [

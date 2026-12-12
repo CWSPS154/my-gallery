@@ -1,8 +1,32 @@
 <x-filament-panels::page>
     <div
         class="fi-ta-ctn divide-y divide-gray-200 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:divide-white/10 dark:bg-gray-900 dark:ring-white/10">
-        <div class="fi-ta-header-toolbar flex items-center justify-end gap-x-4 px-4 py-3 sm:px-6">
-            <div class="flex shrink-0 items-center gap-x-4">
+        <div class="fi-ta-header-toolbar flex flex-wrap items-center justify-end gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+            <div class="flex flex-wrap shrink-0 items-center gap-x-4 gap-y-2">
+                <select wire:model.live="albumFilter" aria-label="{{ __('my-gallery::gallery.album') }}"
+                        class="rounded-lg border-gray-300 text-sm dark:border-white/10 dark:bg-gray-900 dark:text-white">
+                    <option value="">{{ __('my-gallery::gallery.filter.all_albums') }}</option>
+                    @foreach($albumOptions as $id => $name)
+                        <option value="{{ $id }}">{{ $name }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="statusFilter" aria-label="{{ __('my-gallery::gallery.status') }}"
+                        class="rounded-lg border-gray-300 text-sm dark:border-white/10 dark:bg-gray-900 dark:text-white">
+                    <option value="">{{ __('my-gallery::gallery.filter.all_statuses') }}</option>
+                    @foreach(['draft', 'scheduled', 'published'] as $state)
+                        <option value="{{ $state }}">{{ __('my-gallery::gallery.state.'.$state) }}</option>
+                    @endforeach
+                </select>
+                <label class="flex items-center gap-x-2 text-sm text-gray-700 dark:text-gray-200">
+                    <input type="checkbox" wire:model.live="featuredFilter" class="rounded border-gray-300">
+                    {{ __('my-gallery::gallery.filter.featured') }}
+                </label>
+                <select wire:model.live="sort" aria-label="{{ __('my-gallery::gallery.sort') }}"
+                        class="rounded-lg border-gray-300 text-sm dark:border-white/10 dark:bg-gray-900 dark:text-white">
+                    @foreach(['latest', 'oldest', 'popular', 'title'] as $option)
+                        <option value="{{ $option }}">{{ __('my-gallery::gallery.sort.'.$option) }}</option>
+                    @endforeach
+                </select>
                 <x-filament-tables::search-field/>
             </div>
         </div>
@@ -11,6 +35,16 @@
                 <div class="relative bg-white rounded-lg shadow-md overflow-hidden">
                     <img src=" {{ $gallery->getFirstMediaUrl('cover-collection', 'cover') }}"
                          alt="{{ $gallery->formated_title }}" class="object-cover w-full h-48">
+                    @php
+                        $state = $gallery->publishState();
+                        $badgeColor = ['draft' => 'gray', 'scheduled' => 'warning', 'published' => 'success'][$state];
+                    @endphp
+                    <div class="absolute left-2 top-2 z-10 flex items-center gap-x-1">
+                        <x-filament::badge :color="$badgeColor">{{ __('my-gallery::gallery.state.'.$state) }}</x-filament::badge>
+                        @if($gallery->is_featured)
+                            <span data-featured class="text-warning-500" title="{{ __('my-gallery::gallery.featured') }}">&#9733;</span>
+                        @endif
+                    </div>
                     <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-90">
                         <div class="p-4 flex flex-col justify-end h-full">
                             <div class="bg-gray-950/50 p-4 rounded flex justify-between">
@@ -18,10 +52,14 @@
                                     <h2 class="text-lg font-semibold mb-1">{{ $gallery->formated_title }}</h2>
                                     <div class="text-sm text-gray-200">
                                         @if (!$gallery->external)
-                                        <p>{{ $gallery->getMedia('gallery-collection')->count() }} {{ __('my-gallery::gallery.files') }}</p>
+                                        <p>{{ $gallery->files_count }} {{ __('my-gallery::gallery.files') }}</p>
                                         @else
                                             <p>{{ __('my-gallery::gallery.external') }}</p>
                                         @endif
+                                        @if($gallery->album)
+                                            <p>{{ $gallery->album->name }}</p>
+                                        @endif
+                                        <p>{{ $gallery->views_count }} {{ __('my-gallery::gallery.views') }}</p>
                                         <p>{{ __('my-gallery::gallery.created') .' : '. $gallery->created_at->diffForHumans() }}</p>
                                         <p>{{ __('my-gallery::gallery.updated') .' : '. $gallery->updated_at->diffForHumans() }}</p>
                                     </div>

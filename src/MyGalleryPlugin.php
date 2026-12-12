@@ -13,20 +13,9 @@ namespace CWSPS154\MyGallery;
 use Closure;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
-use Filament\Support\Concerns\EvaluatesClosures;
 
 class MyGalleryPlugin implements Plugin
 {
-    use EvaluatesClosures;
-
-    protected Closure|array|bool $canViewAny = true;
-
-    protected Closure|array|bool $canCreate = true;
-
-    protected Closure|array|bool $canEdit = true;
-
-    protected Closure|array|bool $canDelete = true;
-
     public function getId(): string
     {
         return MyGalleryServiceProvider::$name;
@@ -50,67 +39,131 @@ class MyGalleryPlugin implements Plugin
         return app(static::class);
     }
 
-    protected function setAbility(mixed $ability, mixed $arguments = null): array|bool
+    /**
+     * Raw gallery abilities, evaluated lazily at check time by GalleryResource.
+     *
+     * @var array<string, array{ability: bool|Closure|string, arguments: mixed}>
+     */
+    protected array $galleryAbilities = [];
+
+    protected function setGalleryAbility(string $key, bool|Closure|string $ability, mixed $arguments): static
     {
-        if ($ability instanceof Closure) {
-            return $this->evaluate($ability);
-        }
+        $this->galleryAbilities[$key] = ['ability' => $ability, 'arguments' => $arguments];
 
-        if (is_string($ability) && ! is_null($arguments)) {
-            return [
-                'ability' => $ability,
-                'arguments' => $arguments,
-            ];
-        }
+        return $this;
+    }
 
-        return (bool) $ability;
+    public function getGalleryAbilityArguments(string $key): mixed
+    {
+        return $this->galleryAbilities[$key]['arguments'] ?? null;
     }
 
     public function canViewAny(bool|Closure|string $ability = true, $arguments = null): static
     {
-        $this->canViewAny = $this->setAbility($ability, $arguments);
-
-        return $this;
+        return $this->setGalleryAbility('viewAny', $ability, $arguments);
     }
 
-    public function getCanViewAny(): array|bool
+    public function getCanViewAny(): bool|Closure|string
     {
-        return $this->canViewAny;
+        return $this->galleryAbilities['viewAny']['ability'] ?? true;
     }
 
     public function canCreate(bool|Closure|string $ability = true, $arguments = null): static
     {
-        $this->canCreate = $this->setAbility($ability, $arguments);
-
-        return $this;
+        return $this->setGalleryAbility('create', $ability, $arguments);
     }
 
-    public function getCanCreate(): array|bool
+    public function getCanCreate(): bool|Closure|string
     {
-        return $this->canCreate;
+        return $this->galleryAbilities['create']['ability'] ?? true;
     }
 
     public function canEdit(bool|Closure|string $ability = true, $arguments = null): static
     {
-        $this->canEdit = $this->setAbility($ability, $arguments);
-
-        return $this;
+        return $this->setGalleryAbility('edit', $ability, $arguments);
     }
 
-    public function getCanEdit(): array|bool
+    public function getCanEdit(): bool|Closure|string
     {
-        return $this->canEdit;
+        return $this->galleryAbilities['edit']['ability'] ?? true;
     }
 
     public function canDelete(bool|Closure|string $ability = true, $arguments = null): static
     {
-        $this->canDelete = $this->setAbility($ability, $arguments);
+        return $this->setGalleryAbility('delete', $ability, $arguments);
+    }
+
+    public function getCanDelete(): bool|Closure|string
+    {
+        return $this->galleryAbilities['delete']['ability'] ?? true;
+    }
+
+    public function canDownload(bool|Closure|string $ability = true, $arguments = null): static
+    {
+        return $this->setGalleryAbility('download', $ability, $arguments);
+    }
+
+    public function getCanDownload(): bool|Closure|string
+    {
+        return $this->galleryAbilities['download']['ability'] ?? true;
+    }
+
+    /**
+     * Raw album abilities, evaluated lazily at check time by AlbumResource.
+     *
+     * @var array<string, array{ability: bool|Closure|string, arguments: mixed}>
+     */
+    protected array $albumAbilities = [];
+
+    protected function setAlbumAbility(string $key, bool|Closure|string $ability, mixed $arguments): static
+    {
+        $this->albumAbilities[$key] = ['ability' => $ability, 'arguments' => $arguments];
 
         return $this;
     }
 
-    public function getCanDelete(): array|bool
+    public function getAlbumAbilityArguments(string $key): mixed
     {
-        return $this->canDelete;
+        return $this->albumAbilities[$key]['arguments'] ?? null;
+    }
+
+    public function canViewAnyAlbums(bool|Closure|string $ability = true, $arguments = null): static
+    {
+        return $this->setAlbumAbility('viewAny', $ability, $arguments);
+    }
+
+    public function getCanViewAnyAlbums(): bool|Closure|string
+    {
+        return $this->albumAbilities['viewAny']['ability'] ?? true;
+    }
+
+    public function canCreateAlbums(bool|Closure|string $ability = true, $arguments = null): static
+    {
+        return $this->setAlbumAbility('create', $ability, $arguments);
+    }
+
+    public function getCanCreateAlbums(): bool|Closure|string
+    {
+        return $this->albumAbilities['create']['ability'] ?? true;
+    }
+
+    public function canEditAlbums(bool|Closure|string $ability = true, $arguments = null): static
+    {
+        return $this->setAlbumAbility('edit', $ability, $arguments);
+    }
+
+    public function getCanEditAlbums(): bool|Closure|string
+    {
+        return $this->albumAbilities['edit']['ability'] ?? true;
+    }
+
+    public function canDeleteAlbums(bool|Closure|string $ability = true, $arguments = null): static
+    {
+        return $this->setAlbumAbility('delete', $ability, $arguments);
+    }
+
+    public function getCanDeleteAlbums(): bool|Closure|string
+    {
+        return $this->albumAbilities['delete']['ability'] ?? true;
     }
 }

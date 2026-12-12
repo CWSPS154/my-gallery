@@ -8,8 +8,15 @@
 
 namespace CWSPS154\MyGallery\Models;
 
+use CWSPS154\MyGallery\Concerns\HasPublicVisibility;
+use CWSPS154\MyGallery\Concerns\HasUniqueSlug;
+use CWSPS154\MyGallery\Database\Factories\GalleryFactory;
+use CWSPS154\MyGallery\Enums\PublishStatus;
 use CWSPS154\MyGallery\Support\YouTube;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
@@ -18,6 +25,12 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class Gallery extends Model implements HasMedia
 {
+    use HasFactory;
+    use HasPublicVisibility {
+        scopePublic as protected scopeOwnPublic;
+        isPublic as protected isOwnPublic;
+    }
+    use HasUniqueSlug;
     use InteractsWithMedia;
 
     public const DEFAULT_DATETIME_FORMAT = 'M-d-Y h:i:s A';
@@ -32,6 +45,8 @@ class Gallery extends Model implements HasMedia
 
     public const DELETE_GALLERY = 'delete-gallery';
 
+    public const DOWNLOAD_GALLERY = 'download-gallery';
+
     /**
      * @var string[]
      */
@@ -42,13 +57,138 @@ class Gallery extends Model implements HasMedia
         'show_date_in_title',
         'title_invert',
         'url',
+        'slug',
+        'album_id',
+        'description',
+        'status',
+        'published_at',
+        'is_featured',
+        'featured_order',
+        'watermark',
+        'allow_download',
     ];
 
     protected $casts = [
         'external' => 'boolean',
         'show_date_in_title' => 'boolean',
         'title_invert' => 'boolean',
+        'status' => PublishStatus::class,
+        'published_at' => 'datetime',
+        'is_featured' => 'boolean',
+        'featured_order' => 'integer',
+        'watermark' => 'boolean',
+        'allow_download' => 'boolean',
+        'views_count' => 'integer',
     ];
+
+    protected $attributes = [
+        'status' => 'draft',
+    ];
+
+    protected static function newFactory(): GalleryFactory
+    {
+        return GalleryFactory::new();
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $gallery): void {
+            $gallery->watermark ??= (bool) config('my-gallery.watermark.default', false);
+            $gallery->allow_download ??= (bool) config('my-gallery.downloads.default', false);
+        });
+    }
+
+    protected function slugSource(): ?string
+    {
+        return $this->title;
+    }
+
+    protected function slugFallbackPrefix(): string
+    {
+        return 'gallery';
+    }
+
+    public function album(): BelongsTo
+    {
+        return $this->belongsTo(Album::class);
+    }
+
+    /**
+     * Public: published, not scheduled for later, and not inside a hidden album.
+     */
+    public function scopePublic(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q): void {
+            $q->ownPublic()
+                ->where(function (Builder $q): void {
+                    $q->whereNull($q->qualifyColumn('album_id'))
+                        ->orWhereHas('album', fn (Builder $album) => $album->public());
+                });
+        });
+    }
+
+    public function isPublic(): bool
+    {
+        return $this->isOwnPublic() && ($this->album === null || $this->album->isPublic());
+    }
+
+    /**
+     * draft, scheduled (published with a future publish date) or published.
+     */
+    public function publishState(): string
+    {
+        if ($this->status !== PublishStatus::Published) {
+            return 'draft';
+        }
+
+        return $this->published_at !== null && $this->published_at->isFuture() ? 'scheduled' : 'published';
+    }
+
+    public function scopePublishState(Builder $query, ?string $state): Builder
+    {
+        $status = $query->qualifyColumn('status');
+        $publishedAt = $query->qualifyColumn('published_at');
+
+        return match ($state) {
+            'draft' => $query->where($status, PublishStatus::Draft->value),
+            'scheduled' => $query->where($status, PublishStatus::Published->value)->where($publishedAt, '>', now()),
+            'published' => $query->where($status, PublishStatus::Published->value)
+                ->where(fn (Builder $q) => $q->whereNull($publishedAt)->orWhere($publishedAt, '<=', now())),
+            default => $query,
+        };
+    }
+
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        $term = trim((string) $term);
+
+        if ($term === '') {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($term): void {
+            $q->whereLike('title', "%{$term}%")
+                ->orWhereLike('description', "%{$term}%");
+        });
+    }
+
+    public function scopeSorted(Builder $query, string $sort): Builder
+    {
+        return match ($sort) {
+            'oldest' => $query->orderBy('date')->orderBy('created_at'),
+            'popular' => $query->orderByDesc('views_count')->orderByDesc('date'),
+            'title' => $query->orderBy('title'),
+            default => $query->orderByDesc('date')->orderByDesc('created_at'),
+        };
+    }
+
+    public function scopeFeatured(Builder $query): Builder
+    {
+        return $query->where('is_featured', true)
+            ->orderByRaw('featured_order is null')
+            ->orderBy('featured_order')
+            ->orderByDesc('date');
+    }
 
     /**
      * Get Formated title

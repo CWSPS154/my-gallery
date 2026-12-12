@@ -69,6 +69,7 @@ class TestCase extends Orchestra
     public function getEnvironmentSetUp($app): void
     {
         $app['config']->set('database.default', 'testing');
+        $app['config']->set('database.connections.testing.foreign_key_constraints', true);
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
         $app['config']->set('queue.default', 'sync');
 
@@ -93,6 +94,9 @@ class TestCase extends Orchestra
             __DIR__.'/../vendor/spatie/laravel-medialibrary/database/migrations/create_media_table.php.stub',
             __DIR__.'/../database/migrations/create_galleries_table.php.stub',
             __DIR__.'/../database/migrations/create_you_tube_links_table.php.stub',
+            __DIR__.'/../database/migrations/create_albums_table.php.stub',
+            __DIR__.'/../database/migrations/upgrade_galleries_table_for_v2.php.stub',
+            __DIR__.'/../database/migrations/create_gallery_views_table.php.stub',
         ];
 
         foreach ($stubs as $stub) {

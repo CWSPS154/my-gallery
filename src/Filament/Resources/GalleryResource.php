@@ -10,11 +10,13 @@ namespace CWSPS154\MyGallery\Filament\Resources;
 
 use BackedEnum;
 use Closure;
+use CWSPS154\MyGallery\Enums\PublishStatus;
 use CWSPS154\MyGallery\Filament\Forms\UploadFields;
+use CWSPS154\MyGallery\Filament\Resources\GalleryResource\RelationManagers\MediaRelationManager;
 use CWSPS154\MyGallery\Models\Gallery;
-use CWSPS154\MyGallery\MyGalleryServiceProvider;
+use CWSPS154\MyGallery\MyGalleryPlugin;
+use CWSPS154\MyGallery\Support\AbilityResolver;
 use CWSPS154\MyGallery\Support\YouTube;
-use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Forms\Components\Repeater;
 use Filament\Resources\Resource;
@@ -25,7 +27,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Gate;
 
 class GalleryResource extends Resource
 {
@@ -103,6 +104,53 @@ class GalleryResource extends Resource
                                     ->closeOnDateSelection()
                                     ->default(now())
                                     ->required(),
+                                Forms\Components\TextInput::make('slug')
+                                    ->label(__('my-gallery::gallery.slug'))
+                                    ->helperText(__('my-gallery::gallery.slug.helper.text'))
+                                    ->maxLength(255)
+                                    ->required(fn (string $operation): bool => $operation === 'edit')
+                                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                                    ->validationMessages(['regex' => __('my-gallery::gallery.slug.invalid')])
+                                    ->unique('galleries', 'slug', ignoreRecord: true),
+                                Forms\Components\Select::make('album_id')
+                                    ->label(__('my-gallery::gallery.album'))
+                                    ->relationship('album', 'name')
+                                    ->searchable()
+                                    ->preload()
+                                    ->createOptionForm([
+                                        Forms\Components\TextInput::make('name')
+                                            ->label(__('my-gallery::albums.name'))
+                                            ->required()
+                                            ->maxLength(255),
+                                    ]),
+                                Forms\Components\Textarea::make('description')
+                                    ->label(__('my-gallery::gallery.description')),
+                                Forms\Components\Select::make('status')
+                                    ->label(__('my-gallery::gallery.status'))
+                                    ->options(collect(PublishStatus::cases())->mapWithKeys(fn (PublishStatus $s) => [$s->value => $s->label()]))
+                                    ->default(PublishStatus::Draft->value)
+                                    ->required()
+                                    ->native(false),
+                                Forms\Components\DateTimePicker::make('published_at')
+                                    ->label(__('my-gallery::gallery.published_at'))
+                                    ->helperText(__('my-gallery::gallery.published_at.helper.text'))
+                                    ->native(false),
+                                Forms\Components\Toggle::make('is_featured')
+                                    ->label(__('my-gallery::gallery.featured'))
+                                    ->live()
+                                    ->default(false),
+                                Forms\Components\TextInput::make('featured_order')
+                                    ->label(__('my-gallery::gallery.featured_order'))
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->visible(fn (Get $get): bool => (bool) $get('is_featured')),
+                                Forms\Components\Toggle::make('watermark')
+                                    ->label(__('my-gallery::gallery.watermark'))
+                                    ->default(fn (): bool => (bool) config('my-gallery.watermark.default', false)),
+                                Forms\Components\Toggle::make('allow_download')
+                                    ->label(__('my-gallery::gallery.allow_download'))
+                                    ->default(fn (): bool => (bool) config('my-gallery.downloads.default', false)),
                                 UploadFields::cover(),
                                 Flex::make([
                                     Forms\Components\Toggle::make('show_date_in_title')
@@ -127,6 +175,13 @@ class GalleryResource extends Resource
                             ]),
                     ])->columnSpan(['lg' => 1]),
             ])->columns(3);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            MediaRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
@@ -158,43 +213,43 @@ class GalleryResource extends Resource
         return 100;
     }
 
-    public static function checkAccess(string $method, ?Model $record = null): bool
+    /**
+     * @param  string  $key  viewAny|create|edit|delete|download
+     */
+    public static function checkAccess(string $key, ?Model $record = null): bool
     {
-        $panel = Filament::getCurrentPanel();
-
-        if (! $panel?->hasPlugin(MyGalleryServiceProvider::$name)) {
-            return false;
-        }
-
-        $access = $panel->getPlugin(MyGalleryServiceProvider::$name)->$method();
-        if (is_array($access)) {
-            if (isset($access['ability'], $access['arguments'])) {
-                return Gate::allows($access['ability'], $access['arguments']);
-            }
-
-            return false;
-        }
-
-        return $access === true;
+        return AbilityResolver::allows(
+            fn (MyGalleryPlugin $plugin) => [
+                $plugin->{'getCan'.ucfirst($key)}(),
+                $plugin->getGalleryAbilityArguments($key),
+            ],
+            $record,
+            Gallery::class,
+        );
     }
 
     public static function canViewAny(): bool
     {
-        return self::checkAccess('getCanViewAny');
+        return self::checkAccess('viewAny');
     }
 
     public static function canCreate(): bool
     {
-        return self::checkAccess('getCanCreate');
+        return self::checkAccess('create');
     }
 
     public static function canEdit(Model $record): bool
     {
-        return self::checkAccess('getCanEdit', $record);
+        return self::checkAccess('edit', $record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return self::checkAccess('getCanDelete', $record);
+        return self::checkAccess('delete', $record);
+    }
+
+    public static function canDownload(?Model $record = null): bool
+    {
+        return self::checkAccess('download', $record);
     }
 }

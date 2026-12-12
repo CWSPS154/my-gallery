@@ -14,6 +14,13 @@ return [
         'edit' => \CWSPS154\MyGallery\Filament\Resources\GalleryResource\Pages\EditGallery::class,
     ],
 
+    'album-resource' => \CWSPS154\MyGallery\Filament\Resources\AlbumResource::class,
+    'album-resource-pages' => [
+        'list' => \CWSPS154\MyGallery\Filament\Resources\AlbumResource\Pages\ListAlbums::class,
+        'create' => \CWSPS154\MyGallery\Filament\Resources\AlbumResource\Pages\CreateAlbum::class,
+        'edit' => \CWSPS154\MyGallery\Filament\Resources\AlbumResource\Pages\EditAlbum::class,
+    ],
+
     /*
      * Upload limits. Sizes are in KB. Every key can be set from .env.
      * Lists are comma separated in .env (e.g. MY_GALLERY_IMAGE_TYPES="image/jpeg,image/png").
@@ -29,5 +36,16 @@ return [
         'cover_types' => array_values(array_filter(array_map('trim', explode(',', (string) env('MY_GALLERY_COVER_TYPES', 'image/jpeg,image/png,image/webp,image/gif'))))),
         'image_max_dimensions' => env('MY_GALLERY_IMAGE_MAX_DIMENSIONS') === null ? null : (int) env('MY_GALLERY_IMAGE_MAX_DIMENSIONS'),
         'youtube_max_links' => env('MY_GALLERY_YOUTUBE_MAX_LINKS') === null ? null : (int) env('MY_GALLERY_YOUTUBE_MAX_LINKS'),
+    ],
+
+    /*
+     * Defaults applied to newly created galleries (editable per gallery in the admin).
+     */
+    'watermark' => [
+        'default' => false,
+    ],
+
+    'downloads' => [
+        'default' => false,
     ],
 ];

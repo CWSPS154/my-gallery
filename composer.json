@@ -14,6 +14,7 @@
     "autoload": {
         "psr-4": {
             "CWSPS154\\MyGallery\\": "src/",
+            "CWSPS154\\MyGallery\\Database\\Factories\\": "database/factories/",
             "CWSPS154\\MyGallery\\Database\\Seeders\\": "database/seeders/"
         }
     },
