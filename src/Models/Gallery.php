@@ -81,8 +81,7 @@ class Gallery extends Model implements HasMedia
         $this->addMediaConversion('thumbnail')
             ->fit(Fit::Contain)
             ->extractVideoFrameAtSecond(5)
-            ->performOnCollections('gallery-collection')
-            ->nonQueued();
+            ->performOnCollections('gallery-collection');
     }
 
     /**

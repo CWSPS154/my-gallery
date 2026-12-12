@@ -6,6 +6,8 @@ use CWSPS154\MyGallery\Filament\Resources\GalleryResource\Pages\EditGallery;
 use CWSPS154\MyGallery\Filament\Resources\GalleryResource\Pages\ListGalleries;
 use CWSPS154\MyGallery\Models\Gallery;
 use Filament\Actions\DeleteAction;
+use Filament\Facades\Filament;
+use Filament\Panel;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -69,6 +71,16 @@ it('denies the resource when canViewAny is false', function () {
     $this->get(GalleryResource::getUrl('index', panel: 'admin'))->assertForbidden();
 });
 
-it('denies the resource outside a panel that lacks the plugin', function () {
+it('denies the resource when there is no current panel', function () {
     expect(GalleryResource::canViewAny())->toBeFalse();
+});
+
+it('denies the resource when the current panel lacks the plugin', function () {
+    $panel = Panel::make()->id('other')->path('other');
+    Filament::registerPanel($panel);
+    Filament::setCurrentPanel($panel);
+
+    expect($panel->hasPlugin('my-gallery'))->toBeFalse()
+        ->and(GalleryResource::canViewAny())->toBeFalse()
+        ->and(GalleryResource::canCreate())->toBeFalse();
 });
