@@ -130,6 +130,32 @@ class Gallery extends Model implements HasMedia
         return $this->isOwnPublic() && ($this->album === null || $this->album->isPublic());
     }
 
+    /**
+     * draft, scheduled (published with a future publish date) or published.
+     */
+    public function publishState(): string
+    {
+        if ($this->status !== PublishStatus::Published) {
+            return 'draft';
+        }
+
+        return $this->published_at !== null && $this->published_at->isFuture() ? 'scheduled' : 'published';
+    }
+
+    public function scopePublishState(Builder $query, ?string $state): Builder
+    {
+        $status = $query->qualifyColumn('status');
+        $publishedAt = $query->qualifyColumn('published_at');
+
+        return match ($state) {
+            'draft' => $query->where($status, PublishStatus::Draft->value),
+            'scheduled' => $query->where($status, PublishStatus::Published->value)->where($publishedAt, '>', now()),
+            'published' => $query->where($status, PublishStatus::Published->value)
+                ->where(fn (Builder $q) => $q->whereNull($publishedAt)->orWhere($publishedAt, '<=', now())),
+            default => $query,
+        };
+    }
+
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
         $term = trim((string) $term);

@@ -9,16 +9,39 @@
 namespace CWSPS154\MyGallery\Filament\Resources\GalleryResource\Pages;
 
 use CWSPS154\MyGallery\Models\Gallery;
+use CWSPS154\MyGallery\Models\Album;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\Support\Htmlable;
+use Livewire\Attributes\Url;
 
 class ListGalleries extends ListRecords
 {
     protected string $view = 'my-gallery::filament.pages.list-galleries';
 
     public int|string $itemsPerPage = 20;
+
+    #[Url(as: 'album')]
+    public string $albumFilter = '';
+
+    #[Url(as: 'status')]
+    public string $statusFilter = '';
+
+    #[Url(as: 'featured')]
+    public bool $featuredFilter = false;
+
+    #[Url(as: 'sort')]
+    public string $sort = 'latest';
+
+    public const SORTS = ['latest', 'oldest', 'popular', 'title'];
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['albumFilter', 'statusFilter', 'featuredFilter', 'sort'], true)) {
+            $this->resetPage();
+        }
+    }
 
     protected function getHeaderActions(): array
     {
@@ -31,16 +54,26 @@ class ListGalleries extends ListRecords
     {
         return [
             'galleries' => $this->getGalleries(),
+            'albumOptions' => $this->getAlbumOptions(),
         ];
     }
 
     public function getGalleries(): LengthAwarePaginator
     {
         return Gallery::query()
-            ->latest()
-            ->whereLike('title', '%'.$this->tableSearch.'%')
-            ->orWhereLike('date', '%'.$this->tableSearch.'%')
+            ->with(['album', 'media' => fn ($query) => $query->where('collection_name', 'cover-collection')])
+            ->withCount(['media as files_count' => fn ($query) => $query->where('collection_name', 'gallery-collection')])
+            ->search($this->tableSearch)
+            ->when($this->albumFilter !== '', fn ($query) => $query->where('album_id', $this->albumFilter))
+            ->publishState($this->statusFilter)
+            ->when($this->featuredFilter, fn ($query) => $query->where('is_featured', true))
+            ->sorted(in_array($this->sort, self::SORTS, true) ? $this->sort : 'latest')
             ->paginate($this->itemsPerPage);
+    }
+
+    public function getAlbumOptions(): array
+    {
+        return Album::query()->orderBy('name')->pluck('name', 'id')->all();
     }
 
     public function getEditAction($record): Actions\EditAction
