@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace CWSPS154\MyGallery;
 
+use CWSPS154\MyGallery\Console\CheckCommand;
 use CWSPS154\MyGallery\Database\Seeders\DatabaseSeeder;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
@@ -26,6 +27,7 @@ class MyGalleryServiceProvider extends PackageServiceProvider
             ->hasConfigFile()
             ->hasTranslations()
             ->hasAssets()
+            ->hasCommand(CheckCommand::class)
             ->hasMigrations(
                 [
                     'create_galleries_table',

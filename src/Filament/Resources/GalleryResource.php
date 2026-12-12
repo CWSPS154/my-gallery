@@ -10,13 +10,13 @@ namespace CWSPS154\MyGallery\Filament\Resources;
 
 use BackedEnum;
 use Closure;
+use CWSPS154\MyGallery\Filament\Forms\UploadFields;
 use CWSPS154\MyGallery\Models\Gallery;
 use CWSPS154\MyGallery\MyGalleryServiceProvider;
 use CWSPS154\MyGallery\Support\YouTube;
 use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Group;
@@ -43,19 +43,7 @@ class GalleryResource extends Resource
                     ->schema([
                         Section::make()
                             ->schema([
-                                SpatieMediaLibraryFileUpload::make('items.media')
-                                    ->collection('gallery-collection')
-                                    ->conversion('thumb')
-                                    ->acceptedFileTypes(['image/*', 'video/*'])
-                                    ->multiple()
-                                    ->reorderable()
-                                    ->appendFiles()
-                                    ->panelLayout('grid')
-                                    ->maxSize(10240)
-                                    ->maxFiles(20)
-                                    ->label(__('my-gallery::gallery.images.&.videos'))
-                                    ->helperText(__('my-gallery::gallery.images.&.videos.helper.text'))
-                                    ->columnSpanFull(),
+                                UploadFields::galleryFiles(),
                                 Repeater::make('youtubeVideos')
                                     ->label(__('my-gallery::gallery.youtube.links'))
                                     ->relationship('youtubeVideos')
@@ -69,7 +57,8 @@ class GalleryResource extends Resource
                                                     $fail(__('my-gallery::gallery.invalid.youtube.link'));
                                                 }
                                             }),
-                                    ])->defaultItems(0),
+                                    ])->defaultItems(0)
+                                    ->maxItems(config('my-gallery.uploads.youtube_max_links')),
                             ])->visible(function (Get $get) {
                                 if ($get('external')) {
                                     return false;
@@ -114,13 +103,7 @@ class GalleryResource extends Resource
                                     ->closeOnDateSelection()
                                     ->default(now())
                                     ->required(),
-                                SpatieMediaLibraryFileUpload::make('media')
-                                    ->collection('cover-collection')
-                                    ->conversion('cover')
-                                    ->image()
-                                    ->maxSize(10240)
-                                    ->label(__('my-gallery::gallery.cover.image'))
-                                    ->columnSpanFull(),
+                                UploadFields::cover(),
                                 Flex::make([
                                     Forms\Components\Toggle::make('show_date_in_title')
                                         ->label(__('my-gallery::gallery.date.show'))

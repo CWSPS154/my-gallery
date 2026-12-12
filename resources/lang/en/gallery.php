@@ -27,5 +27,11 @@ return [
     'external' => 'External',
     'external.link' => 'External Link',
     'external.link.helper.text' => 'You can upload the external cloud storage links . eg : google drive',
+    'unlimited' => 'Unlimited',
+    'max.size.image' => 'Max :size per image.',
+    'max.size.video' => 'Max :size per video.',
+    'max.size.cover' => 'Max :size.',
+    'file.too.large' => 'The file is larger than the allowed :size.',
+    'image.too.large.dimensions' => 'The image must not be larger than :px px in width or height.',
     'no-items' => 'No :item',
 ];
