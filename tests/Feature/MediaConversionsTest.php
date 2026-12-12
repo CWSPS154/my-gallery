@@ -56,5 +56,5 @@ it('fails closed when plugin access config is malformed', function () {
     $plugin = Filament::getCurrentPanel()->getPlugin('my-gallery');
     $plugin->canViewAny(fn () => ['unexpected' => 'shape']);
 
-    expect(GalleryResource::checkAccess('getCanViewAny'))->toBeFalse();
+    expect(GalleryResource::checkAccess('viewAny'))->toBeFalse();
 });

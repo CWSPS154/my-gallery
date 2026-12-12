@@ -214,15 +214,13 @@ class GalleryResource extends Resource
     }
 
     /**
-     * @param  string  $method  plugin getter, e.g. getCanViewAny
+     * @param  string  $key  viewAny|create|edit|delete|download
      */
-    public static function checkAccess(string $method, ?Model $record = null): bool
+    public static function checkAccess(string $key, ?Model $record = null): bool
     {
-        $key = lcfirst(substr($method, strlen('getCan')));
-
         return AbilityResolver::allows(
             fn (MyGalleryPlugin $plugin) => [
-                $plugin->$method(),
+                $plugin->{'getCan'.ucfirst($key)}(),
                 $plugin->getGalleryAbilityArguments($key),
             ],
             $record,
@@ -232,26 +230,26 @@ class GalleryResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return self::checkAccess('getCanViewAny');
+        return self::checkAccess('viewAny');
     }
 
     public static function canCreate(): bool
     {
-        return self::checkAccess('getCanCreate');
+        return self::checkAccess('create');
     }
 
     public static function canEdit(Model $record): bool
     {
-        return self::checkAccess('getCanEdit', $record);
+        return self::checkAccess('edit', $record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return self::checkAccess('getCanDelete', $record);
+        return self::checkAccess('delete', $record);
     }
 
     public static function canDownload(?Model $record = null): bool
     {
-        return self::checkAccess('getCanDownload', $record);
+        return self::checkAccess('download', $record);
     }
 }

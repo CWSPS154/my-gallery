@@ -68,6 +68,12 @@ MyGalleryPlugin::make()
     ->canDownload(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Gallery::DOWNLOAD_GALLERY),
 ```
 
+**Changed in v2**
+
+- A string ability without arguments (e.g. `->canEdit('edit-gallery')`) is now a real Gate check against the record, or the model class when there is no record. In v1 it was always allowed.
+- Closures are evaluated on every check, not once at panel registration, and must return exactly `true` to allow.
+- The `getCan*()` getters return the configured raw value (`bool`, `Closure` or ability string).
+
 You can publish the config file `my-gallery.php`, by running this command
 
 ```shell

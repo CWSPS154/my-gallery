@@ -88,3 +88,13 @@ it('passes the record to gallery closures and Gate string abilities', function (
     expect(GalleryResource::canDelete($ok))->toBeTrue()
         ->and(GalleryResource::canDelete($nope))->toBeFalse();
 });
+
+it('denies when a gallery closure returns a truthy non-true value', function () {
+    actingAsAdmin();
+
+    foreach (['yes', 1] as $value) {
+        galleryPlugin()->canViewAny(fn () => $value);
+
+        expect(GalleryResource::canViewAny())->toBeFalse();
+    }
+});
