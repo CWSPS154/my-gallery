@@ -16,7 +16,7 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class ListGalleries extends ListRecords
 {
-    protected static string $view = 'my-gallery::filament.pages.list-galleries';
+    protected string $view = 'my-gallery::filament.pages.list-galleries';
 
     public int|string $itemsPerPage = 20;
 
