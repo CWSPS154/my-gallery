@@ -114,6 +114,8 @@ class UploadLimits
             }
         }
 
+        // Assumption: only a plain `max:<kb>` string rule is understood. Rule objects or any other way of
+        // expressing a maximum cannot be read here, so Livewire is reported as having no cap.
         return self::UNLIMITED;
     }
 

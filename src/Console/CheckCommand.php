@@ -24,7 +24,11 @@ class CheckCommand extends Command
     {
         $rows = [];
         $warnings = [];
-        $outer = ['php' => 'PHP', 'livewire' => 'Livewire', 'medialibrary' => 'media-library'];
+        $outer = [
+            'php' => 'PHP',
+            'livewire' => 'Livewire',
+            'medialibrary' => 'media-library',
+        ];
 
         foreach (['image', 'video', 'cover'] as $type) {
             $l = UploadLimits::for($type);
@@ -32,27 +36,41 @@ class CheckCommand extends Command
 
             foreach ($outer as $key => $name) {
                 if ($l['package'] > $l[$key]) {
-                    $warnings[] = "The {$type} limit (".UploadLimits::format($l['package']).") is higher than {$name} allows (".UploadLimits::format($l[$key]).').';
+                    $warnings[] = __('my-gallery::gallery.check.warning', [
+                        'type' => $type,
+                        'package' => UploadLimits::format($l['package']),
+                        'outer' => $name,
+                        'limit' => UploadLimits::format($l[$key]),
+                    ]);
                 }
             }
         }
 
-        $this->table(['Type', 'Package', 'PHP', 'Livewire', 'media-library', 'Effective'], $rows);
+        $this->table([
+            __('my-gallery::gallery.check.type'),
+            __('my-gallery::gallery.check.package'),
+            'PHP',
+            'Livewire',
+            'media-library',
+            __('my-gallery::gallery.check.effective'),
+        ], $rows);
 
         foreach ($warnings as $warning) {
             $this->warn($warning);
         }
 
-        $this->line('Queue driver: '.config('queue.default'));
-        $this->line('Media disk: '.config('media-library.disk_name'));
-        $this->line('Filesystem default disk: '.config('filesystems.default'));
+        $this->line(__('my-gallery::gallery.check.queue', ['driver' => config('queue.default')]));
+        $this->line(__('my-gallery::gallery.check.media.disk', ['disk' => config('media-library.disk_name')]));
+        $this->line(__('my-gallery::gallery.check.default.disk', ['disk' => config('filesystems.default')]));
 
         $ffmpeg = false;
         try {
             $ffmpeg = Process::run('ffmpeg -version')->successful();
         } catch (\Throwable) {
         }
-        $this->line('ffmpeg: '.($ffmpeg ? 'available' : 'not found (video posters will not be generated)'));
+        $this->line($ffmpeg
+            ? __('my-gallery::gallery.check.ffmpeg.available')
+            : __('my-gallery::gallery.check.ffmpeg.missing'));
 
         return self::SUCCESS;
     }

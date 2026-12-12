@@ -37,3 +37,43 @@ it('formats sizes in human units', function () {
         ->and(UploadLimits::format(512))->toBe('512 KB')
         ->and(UploadLimits::format(1536))->toBe('1.5 MB');
 });
+
+it('formats unlimited and gigabyte sizes', function () {
+    expect(UploadLimits::format(PHP_INT_MAX))->toBe('Unlimited')
+        ->and(UploadLimits::format(2 * 1024 * 1024))->toBe('2 GB');
+});
+
+it('parses -1, plain byte and empty ini values', function () {
+    expect(UploadLimits::parseIniToKb('-1'))->toBe(UploadLimits::UNLIMITED)
+        ->and(UploadLimits::parseIniToKb('1048576'))->toBe(1024)
+        ->and(UploadLimits::parseIniToKb(false))->toBe(UploadLimits::UNLIMITED)
+        ->and(UploadLimits::parseIniToKb(''))->toBe(UploadLimits::UNLIMITED);
+});
+
+it('treats livewire rules it cannot parse as unlimited', function () {
+    config(['livewire.temporary_file_upload.rules' => ['required', new class {
+        public function __toString(): string
+        {
+            return 'max:1';
+        }
+    }]]);
+
+    expect(UploadLimits::for('image')['livewire'])->toBe(UploadLimits::UNLIMITED);
+
+    config(['livewire.temporary_file_upload.rules' => 'required|file']);
+    expect(UploadLimits::for('image')['livewire'])->toBe(UploadLimits::UNLIMITED);
+});
+
+it('treats a media-library limit of 0 or null as unlimited', function () {
+    config(['media-library.max_file_size' => 0]);
+    expect(UploadLimits::for('image')['medialibrary'])->toBe(UploadLimits::UNLIMITED);
+
+    config(['media-library.max_file_size' => null]);
+    expect(UploadLimits::for('image')['medialibrary'])->toBe(UploadLimits::UNLIMITED);
+});
+
+it('reads accepted types from config', function () {
+    config(['my-gallery.uploads.cover_types' => ['image/png']]);
+
+    expect(UploadLimits::types('cover'))->toBe(['image/png']);
+});
