@@ -149,16 +149,25 @@ it('uses the album cover, then the newest public gallery cover, then the placeho
         $g->addMedia(UploadedFile::fake()->image($g->title.'.jpg'))->toMediaCollection('cover-collection');
     }
 
-    expect($album->coverUrl())->toBe($new->getFirstMediaUrl('cover-collection', 'cover'))
+    expect($album->coverUrl())->toBe($new->publicUrl($new->fresh()->getFirstMedia('cover-collection'), 'cover'))
         ->and($album->coverUrl())->not->toBe(Gallery::placeholderUrl());
 
     $album->addMedia(UploadedFile::fake()->image('own.jpg'))->toMediaCollection('album-cover');
 
     $album = $album->fresh();
 
-    expect($album->coverUrl())->toBe($album->getFirstMediaUrl('album-cover', 'cover'))
+    $own = $album->getFirstMedia('album-cover');
+
+    expect($album->coverUrl())->toBe($album->publicUrl($own, 'cover'))
         ->and($album->coverUrl())->toContain('own')
         ->and($album->coverUrl())->not->toBe($new->getFirstMediaUrl('cover-collection', 'cover'));
+
+    // Set the conversion state explicitly: whether conversions run depends on the PHP build.
+    $own->markAsConversionNotGenerated('cover');
+    expect($album->fresh()->coverUrl())->toBe($own->getUrl());
+
+    $own->markAsConversionGenerated('cover');
+    expect($album->fresh()->coverUrl())->toBe($own->getUrl('cover'));
 });
 
 it('evaluates string abilities through Gate with the record by default', function () {

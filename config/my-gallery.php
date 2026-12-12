@@ -48,4 +48,40 @@ return [
     'downloads' => [
         'default' => false,
     ],
+
+    /*
+     * Public pages. Off until a path is set (MY_GALLERY_PATH in .env, written by my-gallery:install / my-gallery:upgrade).
+     * layout: null = the package's own page; 'component-name' = render inside <x-component-name>;
+     *         ['view' => 'layouts.app', 'section' => 'content'] = extend that view and fill that section
+     *         (optionally with 'head' => 'stack-name', which overrides head_stack for that layout).
+     * head_stack: with a site layout, the <title>, meta/canonical/Open Graph tags, JSON-LD and the CSS/JS tags
+     *         are pushed to this Blade stack, so put @stack('<name>') inside your layout's <head>. Component layouts
+     *         also receive them as a named `head` slot ({{ $head ?? '' }} in the component's <head>).
+     *         Leave null and they are rendered at the top of the page content instead (search engines ignore
+     *         a canonical link and title outside <head>, so set this when you use a site layout).
+     */
+    'public' => [
+        'path' => env('MY_GALLERY_PATH'),
+        'middleware' => ['web'],
+        'domain' => null,
+        'segments' => [
+            'albums' => 'albums',
+            'download' => 'download',
+        ],
+        'layout' => null,
+        'head_stack' => null,
+        'per_page' => 24,
+    ],
+
+    /*
+     * Read-only JSON API for public galleries and albums. Off by default; opt in with MY_GALLERY_API=true.
+     * Add your own middleware (e.g. 'auth:sanctum') to restrict it. per_page is capped at per_page_max.
+     */
+    'api' => [
+        'enabled' => (bool) env('MY_GALLERY_API', false),
+        'prefix' => 'api/gallery',
+        'middleware' => ['api', 'throttle:60,1'],
+        'per_page' => 24,
+        'per_page_max' => 50,
+    ],
 ];

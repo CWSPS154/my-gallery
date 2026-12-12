@@ -8,6 +8,7 @@
 
 namespace CWSPS154\MyGallery\Models;
 
+use CWSPS154\MyGallery\Concerns\HasPublicMediaUrls;
 use CWSPS154\MyGallery\Concerns\HasPublicVisibility;
 use CWSPS154\MyGallery\Concerns\HasUniqueSlug;
 use CWSPS154\MyGallery\Database\Factories\GalleryFactory;
@@ -26,6 +27,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class Gallery extends Model implements HasMedia
 {
     use HasFactory;
+    use HasPublicMediaUrls;
     use HasPublicVisibility {
         scopePublic as protected scopeOwnPublic;
         isPublic as protected isOwnPublic;
@@ -249,6 +251,40 @@ class Gallery extends Model implements HasMedia
     public function youtubeVideos(): HasMany
     {
         return $this->hasMany(YouTubeLink::class, 'gallery_id', 'id');
+    }
+
+    /**
+     * Eager-load what a gallery card needs: the album and the cover media only.
+     */
+    public function scopeWithCard(Builder $query): Builder
+    {
+        return $query->with([
+            'album',
+            'media' => fn ($media) => $media->where('collection_name', 'cover-collection'),
+        ]);
+    }
+
+    public function scopeInAlbum(Builder $query, ?string $albumSlug): Builder
+    {
+        $albumSlug = trim((string) $albumSlug);
+
+        return $albumSlug === ''
+            ? $query
+            : $query->whereHas('album', fn (Builder $album) => $album->where('slug', $albumSlug));
+    }
+
+    /**
+     * The external link, only when it is a plain http(s) URL (never javascript: or data:).
+     */
+    public function externalUrl(): ?string
+    {
+        if (! $this->external || ! is_string($this->url)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) parse_url($this->url, PHP_URL_SCHEME));
+
+        return in_array($scheme, ['http', 'https'], true) ? $this->url : null;
     }
 
     public static function placeholderUrl(): string

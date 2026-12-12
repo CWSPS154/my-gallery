@@ -5,6 +5,7 @@ namespace CWSPS154\MyGallery\Tests;
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
 use CWSPS154\MyGallery\MyGalleryServiceProvider;
+use CWSPS154\MyGallery\Tests\Support\MarkingFileManipulator;
 use CWSPS154\MyGallery\Tests\Support\NullFileManipulator;
 use Filament\Actions\ActionsServiceProvider;
 use Filament\FilamentServiceProvider;
@@ -73,7 +74,10 @@ class TestCase extends Orchestra
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
         $app['config']->set('queue.default', 'sync');
 
-        if (! function_exists('imagewebp') && ! extension_loaded('imagick')) {
+        if (getenv('MY_GALLERY_TEST_FAKE_CONVERSIONS')) {
+            // Emulate an environment where conversions run (CI) without needing GD WebP locally.
+            $app->bind(FileManipulator::class, MarkingFileManipulator::class);
+        } elseif (! function_exists('imagewebp') && ! extension_loaded('imagick')) {
             $app->bind(FileManipulator::class, NullFileManipulator::class);
         }
     }

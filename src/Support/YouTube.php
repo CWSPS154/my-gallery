@@ -24,6 +24,11 @@ class YouTube
             return null;
         }
 
+        // Only real web links: rejects javascript:, data:, ftp: and scheme-relative URLs.
+        if (! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)) {
+            return null;
+        }
+
         $host = strtolower($parts['host']);
         $segments = array_values(array_filter(explode('/', $parts['path'] ?? '')));
 
@@ -49,7 +54,17 @@ class YouTube
     {
         $id = self::videoId($url);
 
-        return $id ? 'https://www.youtube.com/embed/'.$id : null;
+        return $id ? 'https://www.youtube-nocookie.com/embed/'.$id : null;
+    }
+
+    /**
+     * A clean watch link rebuilt from the video id (never the stored URL as entered).
+     */
+    public static function watchUrl(string $url): ?string
+    {
+        $id = self::videoId($url);
+
+        return $id ? 'https://www.youtube.com/watch?v='.$id : null;
     }
 
     public static function thumbnailUrl(string $url): ?string

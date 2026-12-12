@@ -21,3 +21,15 @@ function actingAsAdmin(): User
 
     return $user;
 }
+
+function enablePublicRoutes(string $path = 'photos', array $config = []): void
+{
+    config(['my-gallery.public.path' => $path] + collect($config)->mapWithKeys(fn ($v, $k) => ['my-gallery.public.'.$k => $v])->all());
+    \CWSPS154\MyGallery\Support\Routes::registerPublic();
+}
+
+function enableApi(array $config = []): void
+{
+    config(['my-gallery.api.enabled' => true] + collect($config)->mapWithKeys(fn ($v, $k) => ['my-gallery.api.'.$k => $v])->all());
+    \CWSPS154\MyGallery\Support\Routes::registerApi();
+}
