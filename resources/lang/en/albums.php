@@ -12,6 +12,7 @@ return [
     'name' => 'Name',
     'slug' => 'Slug',
     'slug.helper.text' => 'Leave blank to generate it from the name.',
+    'slug.invalid' => 'The slug may only contain lowercase letters, numbers and single dashes.',
     'description' => 'Description',
     'status' => 'Status',
     'published_at' => 'Publish date',

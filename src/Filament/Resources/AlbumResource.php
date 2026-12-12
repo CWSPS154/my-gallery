@@ -45,12 +45,8 @@ class AlbumResource extends Resource
                     ->helperText(__('my-gallery::albums.slug.helper.text'))
                     ->maxLength(255)
                     ->required(fn (string $operation): bool => $operation === 'edit')
-                    ->alphaDash()
-                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                        if (filled($value) && $value !== strtolower((string) $value)) {
-                            $fail(__('validation.lowercase', ['attribute' => $attribute]));
-                        }
-                    })
+                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                    ->validationMessages(['regex' => __('my-gallery::albums.slug.invalid')])
                     ->unique('albums', 'slug', ignoreRecord: true),
                 Forms\Components\Textarea::make('description')
                     ->label(__('my-gallery::albums.description'))

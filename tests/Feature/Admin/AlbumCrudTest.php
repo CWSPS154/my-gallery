@@ -11,6 +11,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Livewire\livewire;
@@ -44,8 +45,13 @@ it('validates the slug on edit', function () {
     livewire(EditAlbum::class, ['record' => $album->getRouteKey()])
         ->fillForm(['slug' => 'other'])->call('save')->assertHasFormErrors(['slug']);
 
+    foreach (['Not A Slug!', 'Abc', 'my_slug'] as $bad) {
+        livewire(EditAlbum::class, ['record' => $album->getRouteKey()])
+            ->fillForm(['slug' => $bad])->call('save')->assertHasFormErrors(['slug' => 'regex']);
+    }
+
     livewire(EditAlbum::class, ['record' => $album->getRouteKey()])
-        ->fillForm(['slug' => 'Not A Slug!'])->call('save')->assertHasFormErrors(['slug']);
+        ->fillForm(['slug' => 'my-slug-2'])->call('save')->assertHasNoFormErrors();
 
     livewire(EditAlbum::class, ['record' => $album->getRouteKey()])
         ->fillForm(['slug' => ''])->call('save')->assertHasFormErrors(['slug' => 'required']);
@@ -153,4 +159,38 @@ it('uses the album cover, then the newest public gallery cover, then the placeho
     expect($album->coverUrl())->toBe($album->getFirstMediaUrl('album-cover', 'cover'))
         ->and($album->coverUrl())->toContain('own')
         ->and($album->coverUrl())->not->toBe($new->getFirstMediaUrl('cover-collection', 'cover'));
+});
+
+it('evaluates string abilities through Gate with the record by default', function () {
+    actingAsAdmin();
+    Gate::define('edit-album', fn ($user, $album) => $album->name === 'Ok');
+    filament()->getPanel('admin')->getPlugin('my-gallery')->canEditAlbums('edit-album');
+
+    $ok = Album::factory()->create(['name' => 'Ok']);
+    $nope = Album::factory()->create(['name' => 'Nope']);
+
+    expect(AlbumResource::canEdit($ok))->toBeTrue()
+        ->and(AlbumResource::canEdit($nope))->toBeFalse();
+});
+
+it('passes explicit arguments to the Gate for string abilities', function () {
+    actingAsAdmin();
+    $received = [];
+    Gate::define('view-albums', function ($user, $arg) use (&$received) {
+        $received[] = $arg;
+
+        return $arg === Album::class;
+    });
+    $plugin = filament()->getPanel('admin')->getPlugin('my-gallery');
+
+    $plugin->canViewAnyAlbums('view-albums', Album::class);
+    expect(AlbumResource::canViewAny())->toBeTrue();
+
+    $plugin->canViewAnyAlbums('view-albums', 'something-else');
+    expect(AlbumResource::canViewAny())->toBeFalse()
+        ->and($received)->toBe([Album::class, 'something-else']);
+
+    Gate::define('undefined-for-user', fn () => false);
+    $plugin->canViewAnyAlbums('undefined-for-user');
+    expect(AlbumResource::canViewAny())->toBeFalse();
 });
