@@ -9,20 +9,18 @@
 namespace CWSPS154\MyGallery\Filament\Resources;
 
 use BackedEnum;
-use Closure;
 use CWSPS154\MyGallery\Enums\PublishStatus;
 use CWSPS154\MyGallery\Filament\Forms\UploadFields;
 use CWSPS154\MyGallery\Models\Album;
-use CWSPS154\MyGallery\MyGalleryServiceProvider;
+use CWSPS154\MyGallery\MyGalleryPlugin;
+use CWSPS154\MyGallery\Support\AbilityResolver;
 use Filament\Actions;
-use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Gate;
 
 class AlbumResource extends Resource
 {
@@ -147,26 +145,14 @@ class AlbumResource extends Resource
      */
     public static function checkAccess(string $key, ?Model $record = null): bool
     {
-        $panel = Filament::getCurrentPanel();
-
-        if (! $panel?->hasPlugin(MyGalleryServiceProvider::$name)) {
-            return false;
-        }
-
-        $plugin = $panel->getPlugin(MyGalleryServiceProvider::$name);
-        $ability = $plugin->{'getCan'.ucfirst($key).'Albums'}();
-
-        if (is_bool($ability)) {
-            return $ability;
-        }
-
-        if ($ability instanceof Closure) {
-            return app()->call($ability, ['record' => $record]) === true;
-        }
-
-        $arguments = $plugin->getAlbumAbilityArguments($key) ?? $record ?? Album::class;
-
-        return Gate::allows($ability, $arguments);
+        return AbilityResolver::allows(
+            fn (MyGalleryPlugin $plugin) => [
+                $plugin->{'getCan'.ucfirst($key).'Albums'}(),
+                $plugin->getAlbumAbilityArguments($key),
+            ],
+            $record,
+            Album::class,
+        );
     }
 
     public static function canViewAny(): bool

@@ -29,6 +29,16 @@ class Album extends Model implements HasMedia
     use HasUniqueSlug;
     use InteractsWithMedia;
 
+    public const ALBUM = 'album';
+
+    public const VIEW_ALBUM = 'view-album';
+
+    public const CREATE_ALBUM = 'create-album';
+
+    public const EDIT_ALBUM = 'edit-album';
+
+    public const DELETE_ALBUM = 'delete-album';
+
     public const COVER_COLLECTION = 'album-cover';
 
     protected $fillable = [

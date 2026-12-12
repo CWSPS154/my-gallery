@@ -57,6 +57,17 @@ MyGalleryPlugin::make()
     ->canDelete(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Gallery::DELETE_GALLERY),
 ```
 
+Abilities are evaluated lazily on every check (so `auth()->user()` is available inside closures). Albums have their own abilities, and downloads can be restricted too
+
+```php
+MyGalleryPlugin::make()
+    ->canViewAnyAlbums(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Album::VIEW_ALBUM)
+    ->canCreateAlbums(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Album::CREATE_ALBUM)
+    ->canEditAlbums(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Album::EDIT_ALBUM)
+    ->canDeleteAlbums(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Album::DELETE_ALBUM)
+    ->canDownload(UsersRolesPermissionsServiceProvider::HAVE_ACCESS_GATE, Gallery::DOWNLOAD_GALLERY),
+```
+
 You can publish the config file `my-gallery.php`, by running this command
 
 ```shell

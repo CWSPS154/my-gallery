@@ -45,6 +45,8 @@ class Gallery extends Model implements HasMedia
 
     public const DELETE_GALLERY = 'delete-gallery';
 
+    public const DOWNLOAD_GALLERY = 'download-gallery';
+
     /**
      * @var string[]
      */

@@ -14,9 +14,9 @@ use CWSPS154\MyGallery\Enums\PublishStatus;
 use CWSPS154\MyGallery\Filament\Forms\UploadFields;
 use CWSPS154\MyGallery\Filament\Resources\GalleryResource\RelationManagers\MediaRelationManager;
 use CWSPS154\MyGallery\Models\Gallery;
-use CWSPS154\MyGallery\MyGalleryServiceProvider;
+use CWSPS154\MyGallery\MyGalleryPlugin;
+use CWSPS154\MyGallery\Support\AbilityResolver;
 use CWSPS154\MyGallery\Support\YouTube;
-use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Forms\Components\Repeater;
 use Filament\Resources\Resource;
@@ -27,7 +27,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Gate;
 
 class GalleryResource extends Resource
 {
@@ -214,24 +213,21 @@ class GalleryResource extends Resource
         return 100;
     }
 
+    /**
+     * @param  string  $method  plugin getter, e.g. getCanViewAny
+     */
     public static function checkAccess(string $method, ?Model $record = null): bool
     {
-        $panel = Filament::getCurrentPanel();
+        $key = lcfirst(substr($method, strlen('getCan')));
 
-        if (! $panel?->hasPlugin(MyGalleryServiceProvider::$name)) {
-            return false;
-        }
-
-        $access = $panel->getPlugin(MyGalleryServiceProvider::$name)->$method();
-        if (is_array($access)) {
-            if (isset($access['ability'], $access['arguments'])) {
-                return Gate::allows($access['ability'], $access['arguments']);
-            }
-
-            return false;
-        }
-
-        return $access === true;
+        return AbilityResolver::allows(
+            fn (MyGalleryPlugin $plugin) => [
+                $plugin->$method(),
+                $plugin->getGalleryAbilityArguments($key),
+            ],
+            $record,
+            Gallery::class,
+        );
     }
 
     public static function canViewAny(): bool
@@ -252,5 +248,10 @@ class GalleryResource extends Resource
     public static function canDelete(Model $record): bool
     {
         return self::checkAccess('getCanDelete', $record);
+    }
+
+    public static function canDownload(?Model $record = null): bool
+    {
+        return self::checkAccess('getCanDownload', $record);
     }
 }

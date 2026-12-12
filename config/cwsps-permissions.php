@@ -6,6 +6,7 @@
  * @link  https://github.com/CWSPS154
  */
 
+use CWSPS154\MyGallery\Models\Album;
 use CWSPS154\MyGallery\Models\Gallery;
 use CWSPS154\MyGallery\MyGalleryServiceProvider;
 use Filament\Facades\Filament;
@@ -45,6 +46,44 @@ return [
             ],
             Gallery::DELETE_GALLERY => [
                 'name' => 'Delete Gallery',
+                'panel_ids' => $panel_ids,
+                'route' => null,
+                'status' => true,
+            ],
+            Gallery::DOWNLOAD_GALLERY => [
+                'name' => 'Download Gallery',
+                'panel_ids' => $panel_ids,
+                'route' => null,
+                'status' => true,
+            ],
+        ],
+    ],
+    Album::ALBUM => [
+        'name' => 'Album',
+        'panel_ids' => $panel_ids,
+        'route' => null,
+        'status' => true,
+        'children' => [
+            Album::VIEW_ALBUM => [
+                'name' => 'View Album',
+                'panel_ids' => $panel_ids,
+                'route' => 'resources.albums.index',
+                'status' => true,
+            ],
+            Album::CREATE_ALBUM => [
+                'name' => 'Create Album',
+                'panel_ids' => $panel_ids,
+                'route' => 'resources.albums.create',
+                'status' => true,
+            ],
+            Album::EDIT_ALBUM => [
+                'name' => 'Edit Album',
+                'panel_ids' => $panel_ids,
+                'route' => 'resources.albums.edit',
+                'status' => true,
+            ],
+            Album::DELETE_ALBUM => [
+                'name' => 'Delete Album',
                 'panel_ids' => $panel_ids,
                 'route' => null,
                 'status' => true,
